@@ -35,3 +35,6 @@ data class DashboardSummary(
     val draftCount: Int,
     val lowStockCount: Int,
 )
+
+/** Hasil "Tandai Semua Terpakai" (Phase 5) — bulk Mark Used semua barang pending di satu transaksi. */
+data class MarkAllUsedResult(val succeeded: Int, val failed: List<String>)

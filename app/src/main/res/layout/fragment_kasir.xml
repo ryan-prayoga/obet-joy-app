@@ -146,6 +146,13 @@
                 tools:text="Total: Rp0" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonCompleteTransaction"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Selesaikan Transaksi" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonNewTransaction"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="wrap_content"

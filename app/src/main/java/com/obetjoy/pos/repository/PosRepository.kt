@@ -9,7 +9,9 @@ import com.obetjoy.pos.data.entity.StockMovementEntity
 import com.obetjoy.pos.data.entity.TransactionEntity
 import com.obetjoy.pos.data.dao.ProductUsageRow
 import com.obetjoy.pos.data.entity.TransactionItemEntity
+import com.obetjoy.pos.model.CompleteResult
 import com.obetjoy.pos.model.DashboardSummary
+import com.obetjoy.pos.model.MarkAllUsedResult
 import com.obetjoy.pos.model.StockOpResult
 import com.obetjoy.pos.util.Constants
 import com.obetjoy.pos.util.DateFormatter
@@ -491,6 +493,55 @@ class PosRepository(private val db: AppDatabase) {
             )
         }
         return result
+    }
+
+    // --- Complete / Payment (Section 17-25, Phase 5) ---
+
+    /** Mark Used semua barang pending sekaligus, dipanggil sebelum Complete (Section 25). */
+    suspend fun markAllUsed(transactionId: Long): MarkAllUsedResult {
+        val pending = db.transactionItemDao().getActiveItems(transactionId)
+            .filter { it.itemType == Constants.ITEM_TYPE_PRODUCT && it.usedQty < it.qty }
+        var succeeded = 0
+        val failed = mutableListOf<String>()
+        for (item in pending) {
+            when (markItemUsed(item.id, item.qty - item.usedQty)) {
+                StockOpResult.Success -> succeeded++
+                is StockOpResult.InsufficientStock -> failed += item.itemName
+            }
+        }
+        return MarkAllUsedResult(succeeded, failed)
+    }
+
+    /**
+     * DRAFT -> COMPLETED. Ditolak kalau masih ada barang belum di-Mark Used (Section 21: stok
+     * baru dikurangi lewat Mark Used, bukan di sini) atau bayar kurang dari grand total.
+     */
+    suspend fun completeTransaction(transactionId: Long, paymentMethod: String, paidAmount: Long): CompleteResult {
+        val transaction = db.transactionDao().getById(transactionId) ?: return CompleteResult.InvalidState
+        if (transaction.status != Constants.STATUS_DRAFT) return CompleteResult.InvalidState
+
+        val items = db.transactionItemDao().getActiveItems(transactionId)
+        if (items.isEmpty()) return CompleteResult.EmptyCart
+
+        val pending = items.filter { it.itemType == Constants.ITEM_TYPE_PRODUCT && it.usedQty < it.qty }
+        if (pending.isNotEmpty()) return CompleteResult.PendingItems(pending.map { it.itemName })
+
+        if (paidAmount < transaction.grandTotal) {
+            return CompleteResult.InsufficientPayment(shortfall = transaction.grandTotal - paidAmount)
+        }
+
+        val now = System.currentTimeMillis()
+        db.transactionDao().update(
+            transaction.copy(
+                paymentMethod = paymentMethod,
+                paidAmount = paidAmount,
+                changeAmount = paidAmount - transaction.grandTotal,
+                status = Constants.STATUS_COMPLETED,
+                completedAt = now,
+                updatedAt = now,
+            ),
+        )
+        return CompleteResult.Success
     }
 
     companion object {

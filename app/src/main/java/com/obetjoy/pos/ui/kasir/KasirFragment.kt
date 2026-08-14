@@ -6,6 +6,7 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -13,14 +14,18 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.obetjoy.pos.ObetJoyApp
+import com.obetjoy.pos.R
 import com.obetjoy.pos.data.entity.ProductEntity
 import com.obetjoy.pos.data.entity.ServiceEntity
 import com.obetjoy.pos.data.entity.TransactionEntity
 import com.obetjoy.pos.data.entity.TransactionItemEntity
 import com.obetjoy.pos.databinding.DialogCustomerInfoBinding
 import com.obetjoy.pos.databinding.DialogItemPickerBinding
+import com.obetjoy.pos.databinding.DialogPaymentBinding
 import com.obetjoy.pos.databinding.FragmentKasirBinding
+import com.obetjoy.pos.model.CompleteResult
 import com.obetjoy.pos.repository.PosRepository
+import com.obetjoy.pos.util.Constants
 import com.obetjoy.pos.util.CurrencyFormatter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -68,6 +73,7 @@ class KasirFragment : Fragment() {
         binding.buttonAddService.setOnClickListener { showServicePicker() }
         binding.buttonCustomerInfo.setOnClickListener { showCustomerInfoDialog() }
         binding.buttonNewTransaction.setOnClickListener { resetDraft() }
+        binding.buttonCompleteTransaction.setOnClickListener { startCompleteFlow() }
 
         renderEmptyDraft()
     }
@@ -213,6 +219,87 @@ class KasirFragment : Fragment() {
 
     private fun addServiceToCart(service: ServiceEntity) {
         mutateDraft { transactionId -> repository.addServiceToCart(transactionId, service) }
+    }
+
+    /**
+     * Phase 5: Mark All Used dulu (barang belum ditandai dipakai wajib beres — Section 21),
+     * baru muncul dialog bayar. Kalau ada barang gagal (stok kurang), berhenti di sini —
+     * cashier harus beresin manual di tab Stok (Undo/Adjustment) sebelum bisa Complete.
+     */
+    private fun startCompleteFlow() {
+        val transactionId = currentTransactionId
+        if (transactionId == null) {
+            Toast.makeText(requireContext(), "Keranjang masih kosong", Toast.LENGTH_SHORT).show()
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val markResult = repository.markAllUsed(transactionId)
+            if (markResult.failed.isNotEmpty()) {
+                Toast.makeText(
+                    requireContext(),
+                    "Stok tidak cukup untuk: ${markResult.failed.joinToString(", ")}. Beresin di tab Stok dulu.",
+                    Toast.LENGTH_LONG,
+                ).show()
+                return@launch
+            }
+            val transaction = repository.getTransaction(transactionId) ?: return@launch
+            showPaymentDialog(transactionId, transaction.grandTotal)
+        }
+    }
+
+    private fun showPaymentDialog(transactionId: Long, grandTotal: Long) {
+        val paymentBinding = DialogPaymentBinding.inflate(LayoutInflater.from(requireContext()))
+        paymentBinding.textTotal.text = "Total: ${CurrencyFormatter.format(grandTotal)}"
+        paymentBinding.editPaidAmount.setText(grandTotal.toString())
+
+        fun updateChange() {
+            val paid = paymentBinding.editPaidAmount.text?.toString()?.toLongOrNull() ?: 0L
+            paymentBinding.textChange.text = "Kembalian: ${CurrencyFormatter.format((paid - grandTotal).coerceAtLeast(0))}"
+        }
+        paymentBinding.editPaidAmount.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) = updateChange()
+        })
+        updateChange()
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Bayar")
+            .setView(paymentBinding.root)
+            .setPositiveButton("Selesaikan") { _, _ ->
+                val paid = paymentBinding.editPaidAmount.text?.toString()?.toLongOrNull()
+                if (paid == null || paid < 0) {
+                    Toast.makeText(requireContext(), "Jumlah bayar tidak valid", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val method = when (paymentBinding.radioPaymentMethod.checkedRadioButtonId) {
+                    R.id.radioTransfer -> Constants.PAYMENT_TRANSFER
+                    R.id.radioQris -> Constants.PAYMENT_QRIS
+                    else -> Constants.PAYMENT_CASH
+                }
+                viewLifecycleOwner.lifecycleScope.launch {
+                    when (val result = repository.completeTransaction(transactionId, method, paid)) {
+                        CompleteResult.Success -> {
+                            Toast.makeText(requireContext(), "Transaksi selesai", Toast.LENGTH_SHORT).show()
+                            resetDraft()
+                        }
+                        is CompleteResult.InsufficientPayment -> Toast.makeText(
+                            requireContext(),
+                            "Kurang bayar ${CurrencyFormatter.format(result.shortfall)}",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        is CompleteResult.PendingItems -> Toast.makeText(
+                            requireContext(),
+                            "Masih ada barang belum ditandai dipakai: ${result.itemNames.joinToString(", ")}",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        CompleteResult.EmptyCart -> Toast.makeText(requireContext(), "Keranjang masih kosong", Toast.LENGTH_SHORT).show()
+                        CompleteResult.InvalidState -> Toast.makeText(requireContext(), "Transaksi tidak valid", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     private fun showCustomerInfoDialog() {
