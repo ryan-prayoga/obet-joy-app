@@ -18,9 +18,11 @@ import com.obetjoy.pos.ObetJoyApp
 import com.obetjoy.pos.data.entity.ProductEntity
 import com.obetjoy.pos.databinding.DialogProductFormBinding
 import com.obetjoy.pos.databinding.DialogQtyNoteBinding
+import com.obetjoy.pos.databinding.DialogStockHistoryBinding
 import com.obetjoy.pos.databinding.FragmentProductsBinding
 import com.obetjoy.pos.model.StockOpResult
 import com.obetjoy.pos.repository.PosRepository
+import com.obetjoy.pos.ui.stock.StockMovementAdapter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -90,7 +92,7 @@ class ProductsFragment : Fragment() {
                     0 -> showProductForm(existing = product)
                     1 -> showStockInDialog(product)
                     2 -> showAdjustmentDialog(product)
-                    3 -> Toast.makeText(requireContext(), "Riwayat stok — lihat menu Stok", Toast.LENGTH_SHORT).show()
+                    3 -> showStockHistoryDialog(product)
                     4 -> confirmDeactivate(product)
                 }
             }
@@ -188,6 +190,29 @@ class ProductsFragment : Fragment() {
             }
             .setNegativeButton("Batal", null)
             .show()
+    }
+
+    /** Riwayat movement produk (Section 15-16) — dialog sama dipakai di tab Stok (Phase 4). */
+    private fun showStockHistoryDialog(product: ProductEntity) {
+        val historyBinding = DialogStockHistoryBinding.inflate(LayoutInflater.from(requireContext()))
+        val adapter = StockMovementAdapter()
+        historyBinding.recyclerHistory.layoutManager = LinearLayoutManager(requireContext())
+        historyBinding.recyclerHistory.adapter = adapter
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Riwayat Stok — ${product.name}")
+            .setView(historyBinding.root)
+            .setNegativeButton("Tutup", null)
+            .create()
+
+        val job = viewLifecycleOwner.lifecycleScope.launch {
+            repository.observeStockMovements(product.id).collect { list ->
+                adapter.submitList(list)
+                historyBinding.textEmptyHistory.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+            }
+        }
+        dialog.setOnDismissListener { job.cancel() }
+        dialog.show()
     }
 
     private fun confirmDeactivate(product: ProductEntity) {

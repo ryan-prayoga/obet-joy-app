@@ -7,6 +7,7 @@ import com.obetjoy.pos.data.entity.ProductEntity
 import com.obetjoy.pos.data.entity.ServiceEntity
 import com.obetjoy.pos.data.entity.StockMovementEntity
 import com.obetjoy.pos.data.entity.TransactionEntity
+import com.obetjoy.pos.data.dao.ProductUsageRow
 import com.obetjoy.pos.data.entity.TransactionItemEntity
 import com.obetjoy.pos.model.DashboardSummary
 import com.obetjoy.pos.model.StockOpResult
@@ -386,6 +387,110 @@ class PosRepository(private val db: AppDatabase) {
                 lowStockCount = lowStock.size,
             )
         }
+    }
+
+    // --- Stock: Mark Used / Undo / Return (Section 17-25, Phase 4) ---
+    // Kasir (Phase 3) TIDAK menyentuh stok — item baru dianggap "used"/dipasang ke motor
+    // (dan stok baru dikurangi) di sini, lewat Mark Used. Undo membalik Mark Used yang salah
+    // pencet; Return membalik barang yang sudah kepasang tapi dibatalkan customer.
+
+    fun observeActiveProductItems(): Flow<List<ProductUsageRow>> = db.transactionItemDao().observeActiveProductItems()
+
+    suspend fun markItemUsed(itemId: Long, qty: Int): StockOpResult {
+        require(qty > 0) { "qty harus > 0" }
+        val now = System.currentTimeMillis()
+        var result: StockOpResult = StockOpResult.Success
+        db.withTransaction {
+            val item = db.transactionItemDao().getById(itemId) ?: return@withTransaction
+            val productId = item.productId ?: return@withTransaction // jasa tidak punya stok (Section 10)
+            val remaining = item.qty - item.usedQty
+            if (qty > remaining) {
+                result = StockOpResult.InsufficientStock(available = remaining, requested = qty)
+                return@withTransaction
+            }
+            val product = db.productDao().getById(productId) ?: return@withTransaction
+            val validation = StockMath.validateAdjustment(product.stock, -qty)
+            if (validation is StockOpResult.InsufficientStock) {
+                result = validation
+                return@withTransaction
+            }
+            db.transactionItemDao().incrementUsedQty(itemId, qty, now)
+            db.productDao().adjustStock(productId, -qty, now)
+            db.stockMovementDao().insert(
+                StockMovementEntity(
+                    productId = productId,
+                    type = Constants.MOVEMENT_SALE_USED,
+                    quantity = -qty,
+                    unitCost = product.costPrice,
+                    referenceId = item.transactionId,
+                    note = "Pakai: ${item.itemName}",
+                    createdAt = now,
+                ),
+            )
+        }
+        return result
+    }
+
+    /** Balikin Mark Used yang salah pencet — hanya boleh sebatas usedQty yang belum di-return. */
+    suspend fun undoItemUsage(itemId: Long, qty: Int): StockOpResult {
+        require(qty > 0) { "qty harus > 0" }
+        val now = System.currentTimeMillis()
+        var result: StockOpResult = StockOpResult.Success
+        db.withTransaction {
+            val item = db.transactionItemDao().getById(itemId) ?: return@withTransaction
+            val productId = item.productId ?: return@withTransaction
+            val undoable = item.usedQty - item.returnedQty
+            if (qty > undoable) {
+                result = StockOpResult.InsufficientStock(available = undoable, requested = qty)
+                return@withTransaction
+            }
+            val product = db.productDao().getById(productId) ?: return@withTransaction
+            db.transactionItemDao().decrementUsedQty(itemId, qty, now)
+            db.productDao().adjustStock(productId, qty, now)
+            db.stockMovementDao().insert(
+                StockMovementEntity(
+                    productId = productId,
+                    type = Constants.MOVEMENT_SALE_REVERSAL,
+                    quantity = qty,
+                    unitCost = product.costPrice,
+                    referenceId = item.transactionId,
+                    note = "Undo pemakaian: ${item.itemName}",
+                    createdAt = now,
+                ),
+            )
+        }
+        return result
+    }
+
+    /** Customer balikin barang yang sudah terpasang (Section 11 invariant: returnedQty <= usedQty). */
+    suspend fun returnItem(itemId: Long, qty: Int): StockOpResult {
+        require(qty > 0) { "qty harus > 0" }
+        val now = System.currentTimeMillis()
+        var result: StockOpResult = StockOpResult.Success
+        db.withTransaction {
+            val item = db.transactionItemDao().getById(itemId) ?: return@withTransaction
+            val productId = item.productId ?: return@withTransaction
+            val returnable = item.usedQty - item.returnedQty
+            if (qty > returnable) {
+                result = StockOpResult.InsufficientStock(available = returnable, requested = qty)
+                return@withTransaction
+            }
+            val product = db.productDao().getById(productId) ?: return@withTransaction
+            db.transactionItemDao().incrementReturnedQty(itemId, qty, now)
+            db.productDao().adjustStock(productId, qty, now)
+            db.stockMovementDao().insert(
+                StockMovementEntity(
+                    productId = productId,
+                    type = Constants.MOVEMENT_SALE_REVERSAL,
+                    quantity = qty,
+                    unitCost = product.costPrice,
+                    referenceId = item.transactionId,
+                    note = "Return: ${item.itemName}",
+                    createdAt = now,
+                ),
+            )
+        }
+        return result
     }
 
     companion object {
