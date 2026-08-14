@@ -12,6 +12,8 @@ import com.obetjoy.pos.data.entity.TransactionItemEntity
 import com.obetjoy.pos.model.CompleteResult
 import com.obetjoy.pos.model.DashboardSummary
 import com.obetjoy.pos.model.MarkAllUsedResult
+import com.obetjoy.pos.model.ReceiptData
+import com.obetjoy.pos.model.ReceiptItem
 import com.obetjoy.pos.model.StockOpResult
 import com.obetjoy.pos.util.Constants
 import com.obetjoy.pos.util.DateFormatter
@@ -542,6 +544,90 @@ class PosRepository(private val db: AppDatabase) {
             ),
         )
         return CompleteResult.Success
+    }
+
+    // --- Riwayat (Section 8, Phase 7): list, detail, reprint, cancel, void ---
+
+    fun observeTransactions(query: String, status: String): Flow<List<TransactionEntity>> =
+        db.transactionDao().search(query, status)
+
+    /** DRAFT -> CANCELLED. Balikin stok barang yang sudah sempat Mark Used tapi belum di-return. */
+    suspend fun cancelTransaction(transactionId: Long, reason: String?): Boolean {
+        val transaction = db.transactionDao().getById(transactionId) ?: return false
+        if (transaction.status != Constants.STATUS_DRAFT) return false
+        val note = "Batal transaksi" + (reason?.takeUnless { it.isBlank() }?.let { ": $it" } ?: "")
+        reverseUsedStock(transactionId, note)
+        val now = System.currentTimeMillis()
+        db.transactionDao().update(transaction.copy(status = Constants.STATUS_CANCELLED, cancelledAt = now, updatedAt = now))
+        return true
+    }
+
+    /** COMPLETED -> VOID (Section 8) — alasan wajib diisi, transaksi selesai dibatalkan belakangan. */
+    suspend fun voidTransaction(transactionId: Long, reason: String): Boolean {
+        require(reason.isNotBlank()) { "Alasan void wajib diisi" }
+        val transaction = db.transactionDao().getById(transactionId) ?: return false
+        if (transaction.status != Constants.STATUS_COMPLETED) return false
+        reverseUsedStock(transactionId, "Void: $reason")
+        val now = System.currentTimeMillis()
+        db.transactionDao().update(
+            transaction.copy(status = Constants.STATUS_VOID, voidedAt = now, voidReason = reason, updatedAt = now),
+        )
+        return true
+    }
+
+    /** Balikin ke stok semua barang yang usedQty-nya belum sepenuhnya di-return (Cancel/Void). */
+    private suspend fun reverseUsedStock(transactionId: Long, note: String) {
+        val pending = db.transactionItemDao().getActiveItems(transactionId)
+            .filter { it.itemType == Constants.ITEM_TYPE_PRODUCT && it.usedQty > it.returnedQty }
+        for (item in pending) {
+            val productId = item.productId ?: continue
+            val qty = item.usedQty - item.returnedQty
+            val now = System.currentTimeMillis()
+            db.withTransaction {
+                val product = db.productDao().getById(productId) ?: return@withTransaction
+                db.transactionItemDao().incrementReturnedQty(item.id, qty, now)
+                db.productDao().adjustStock(productId, qty, now)
+                db.stockMovementDao().insert(
+                    StockMovementEntity(
+                        productId = productId,
+                        type = Constants.MOVEMENT_SALE_REVERSAL,
+                        quantity = qty,
+                        unitCost = product.costPrice,
+                        referenceId = transactionId,
+                        note = "$note — ${item.itemName}",
+                        createdAt = now,
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Snapshot nota dari data transaksi tersimpan, BUKAN master product terbaru (Section 29). */
+    suspend fun buildReceipt(transactionId: Long): ReceiptData? {
+        val transaction = db.transactionDao().getById(transactionId) ?: return null
+        val items = db.transactionItemDao().getActiveItems(transactionId).map {
+            ReceiptItem(name = it.itemName, qty = it.qty, sellPrice = it.sellPrice, subtotal = it.subtotal)
+        }
+        val isDraft = transaction.status == Constants.STATUS_DRAFT
+        return ReceiptData(
+            shopName = db.settingsDao().get(Constants.SETTING_SHOP_NAME)?.value ?: "OBET JOY GARAGE",
+            shopAddress = db.settingsDao().get(Constants.SETTING_SHOP_ADDRESS)?.value.orEmpty(),
+            shopPhone = db.settingsDao().get(Constants.SETTING_SHOP_PHONE)?.value.orEmpty(),
+            invoiceNumber = transaction.invoiceNumber,
+            date = DateFormatter.formatDateTime(transaction.completedAt ?: transaction.createdAt),
+            customerName = transaction.customerName,
+            motorBrand = transaction.motorBrand,
+            motorType = transaction.motorType,
+            plateNumber = transaction.plateNumber,
+            items = items,
+            subtotalProduct = transaction.subtotalProduct,
+            subtotalService = transaction.subtotalService,
+            grandTotal = transaction.grandTotal,
+            paidAmount = transaction.paidAmount.takeUnless { isDraft },
+            changeAmount = transaction.changeAmount.takeUnless { isDraft },
+            paymentMethod = transaction.paymentMethod,
+            transactionStatus = transaction.status,
+        )
     }
 
     companion object {

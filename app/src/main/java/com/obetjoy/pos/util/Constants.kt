@@ -24,4 +24,9 @@ object Constants {
     const val PAYMENT_CASH = "CASH"
     const val PAYMENT_TRANSFER = "TRANSFER"
     const val PAYMENT_QRIS = "QRIS"
+
+    // settings.key (Section 44) — dipakai nota (Phase 7) & profil bengkel (Phase 9)
+    const val SETTING_SHOP_NAME = "shop_name"
+    const val SETTING_SHOP_ADDRESS = "shop_address"
+    const val SETTING_SHOP_PHONE = "shop_phone"
 }
