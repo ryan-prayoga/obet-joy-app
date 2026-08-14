@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Obet Joy POS</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_kasir">Kasir</string>
+    <string name="nav_barang">Barang</string>
+    <string name="nav_jasa">Jasa</string>
+    <string name="nav_riwayat">Riwayat</string>
+    <string name="nav_stok">Stok</string>
+    <string name="nav_pengaturan">Pengaturan</string>
+
+    <string name="default_shop_name">OBET JOY</string>
+    <string name="default_shop_tagline">GARAGE</string>
+
+    <string name="placeholder_coming_soon">%1$s — belum diimplementasi (Phase berikutnya)</string>
+</resources>

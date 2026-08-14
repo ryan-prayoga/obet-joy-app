@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/homeFragment" android:title="@string/nav_home" android:icon="@android:drawable/ic_menu_today" />
+    <item android:id="@+id/kasirFragment" android:title="@string/nav_kasir" android:icon="@android:drawable/ic_menu_add" />
+    <item android:id="@+id/productsFragment" android:title="@string/nav_barang" android:icon="@android:drawable/ic_menu_agenda" />
+    <item android:id="@+id/servicesFragment" android:title="@string/nav_jasa" android:icon="@android:drawable/ic_menu_manage" />
+    <item android:id="@+id/transactionsFragment" android:title="@string/nav_riwayat" android:icon="@android:drawable/ic_menu_recent_history" />
+    <item android:id="@+id/stockFragment" android:title="@string/nav_stok" android:icon="@android:drawable/ic_menu_sort_by_size" />
+    <item android:id="@+id/settingsFragment" android:title="@string/nav_pengaturan" android:icon="@android:drawable/ic_menu_preferences" />
+</menu>

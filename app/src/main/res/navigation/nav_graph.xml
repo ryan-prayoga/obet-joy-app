@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/homeFragment">
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.obetjoy.pos.ui.dashboard.HomeFragment"
+        android:label="@string/nav_home" />
+
+    <fragment
+        android:id="@+id/kasirFragment"
+        android:name="com.obetjoy.pos.ui.kasir.KasirFragment"
+        android:label="@string/nav_kasir" />
+
+    <fragment
+        android:id="@+id/productsFragment"
+        android:name="com.obetjoy.pos.ui.products.ProductsFragment"
+        android:label="@string/nav_barang" />
+
+    <fragment
+        android:id="@+id/servicesFragment"
+        android:name="com.obetjoy.pos.ui.services.ServicesFragment"
+        android:label="@string/nav_jasa" />
+
+    <fragment
+        android:id="@+id/transactionsFragment"
+        android:name="com.obetjoy.pos.ui.transactions.TransactionsFragment"
+        android:label="@string/nav_riwayat" />
+
+    <fragment
+        android:id="@+id/stockFragment"
+        android:name="com.obetjoy.pos.ui.stock.StockFragment"
+        android:label="@string/nav_stok" />
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.obetjoy.pos.ui.settings.SettingsFragment"
+        android:label="@string/nav_pengaturan" />
+
+</navigation>
