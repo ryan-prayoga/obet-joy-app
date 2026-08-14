@@ -25,8 +25,13 @@ object Constants {
     const val PAYMENT_TRANSFER = "TRANSFER"
     const val PAYMENT_QRIS = "QRIS"
 
-    // settings.key (Section 44) — dipakai nota (Phase 7) & profil bengkel (Phase 9)
+    // settings.key (Section 44) — dipakai nota (Phase 7) & profil bengkel/printer (Phase 9)
     const val SETTING_SHOP_NAME = "shop_name"
     const val SETTING_SHOP_ADDRESS = "shop_address"
     const val SETTING_SHOP_PHONE = "shop_phone"
+    const val SETTING_PRINTER_PAPER_WIDTH = "printer_paper_width" // "58" | "80" (mm)
+    const val SETTING_AUTO_SHOW_RECEIPT = "auto_show_receipt" // "true" | "false"
+
+    const val PAPER_WIDTH_58MM = "58"
+    const val PAPER_WIDTH_80MM = "80"
 }

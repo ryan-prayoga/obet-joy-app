@@ -176,13 +176,15 @@ class TransactionsFragment : Fragment() {
     private fun showReceipt(transactionId: Long) {
         viewLifecycleOwner.lifecycleScope.launch {
             val receipt = repository.buildReceipt(transactionId) ?: return@launch
-            showReceiptDialog(receipt)
+            val paperWidth = repository.getAppSettings().printerPaperWidth
+            showReceiptDialog(receipt, paperWidth)
         }
     }
 
-    private fun showReceiptDialog(receipt: ReceiptData) {
+    private fun showReceiptDialog(receipt: ReceiptData, paperWidth: String) {
+        val dividerWidth = if (paperWidth == Constants.PAPER_WIDTH_80MM) 48 else 32
         val receiptBinding = DialogReceiptBinding.inflate(LayoutInflater.from(requireContext()))
-        receiptBinding.textReceipt.text = ReceiptFormatter.format(receipt)
+        receiptBinding.textReceipt.text = ReceiptFormatter.format(receipt, dividerWidth)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Nota")
             .setView(receiptBinding.root)

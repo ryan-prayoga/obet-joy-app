@@ -8,7 +8,9 @@ import com.obetjoy.pos.data.entity.ServiceEntity
 import com.obetjoy.pos.data.entity.StockMovementEntity
 import com.obetjoy.pos.data.entity.TransactionEntity
 import com.obetjoy.pos.data.dao.ProductUsageRow
+import com.obetjoy.pos.data.entity.SettingEntity
 import com.obetjoy.pos.data.entity.TransactionItemEntity
+import com.obetjoy.pos.model.AppSettings
 import com.obetjoy.pos.model.CompleteResult
 import com.obetjoy.pos.model.DashboardSummary
 import com.obetjoy.pos.model.MarkAllUsedResult
@@ -22,6 +24,7 @@ import com.obetjoy.pos.util.PlateNormalizer
 import com.obetjoy.pos.util.StockMath
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 /**
  * Phase 1: skeleton wiring DAO -> domain saja. Business logic transaksional berat
@@ -608,11 +611,12 @@ class PosRepository(private val db: AppDatabase) {
         val items = db.transactionItemDao().getActiveItems(transactionId).map {
             ReceiptItem(name = it.itemName, qty = it.qty, sellPrice = it.sellPrice, subtotal = it.subtotal)
         }
+        val settings = getAppSettings()
         val isDraft = transaction.status == Constants.STATUS_DRAFT
         return ReceiptData(
-            shopName = db.settingsDao().get(Constants.SETTING_SHOP_NAME)?.value ?: "OBET JOY GARAGE",
-            shopAddress = db.settingsDao().get(Constants.SETTING_SHOP_ADDRESS)?.value.orEmpty(),
-            shopPhone = db.settingsDao().get(Constants.SETTING_SHOP_PHONE)?.value.orEmpty(),
+            shopName = settings.shopName,
+            shopAddress = settings.shopAddress,
+            shopPhone = settings.shopPhone,
             invoiceNumber = transaction.invoiceNumber,
             date = DateFormatter.formatDateTime(transaction.completedAt ?: transaction.createdAt),
             customerName = transaction.customerName,
@@ -627,6 +631,31 @@ class PosRepository(private val db: AppDatabase) {
             changeAmount = transaction.changeAmount.takeUnless { isDraft },
             paymentMethod = transaction.paymentMethod,
             transactionStatus = transaction.status,
+        )
+    }
+
+    // --- Settings: profil bengkel, printer, receipt toggles (Section 44, Phase 9) ---
+
+    fun observeAppSettings(): Flow<AppSettings> = db.settingsDao().observeAll().map(::toAppSettings)
+
+    suspend fun getAppSettings(): AppSettings = toAppSettings(db.settingsDao().getAll())
+
+    suspend fun saveAppSettings(settings: AppSettings) {
+        db.settingsDao().set(SettingEntity(Constants.SETTING_SHOP_NAME, settings.shopName))
+        db.settingsDao().set(SettingEntity(Constants.SETTING_SHOP_ADDRESS, settings.shopAddress))
+        db.settingsDao().set(SettingEntity(Constants.SETTING_SHOP_PHONE, settings.shopPhone))
+        db.settingsDao().set(SettingEntity(Constants.SETTING_PRINTER_PAPER_WIDTH, settings.printerPaperWidth))
+        db.settingsDao().set(SettingEntity(Constants.SETTING_AUTO_SHOW_RECEIPT, settings.autoShowReceipt.toString()))
+    }
+
+    private fun toAppSettings(rows: List<SettingEntity>): AppSettings {
+        val map = rows.associate { it.key to it.value }
+        return AppSettings(
+            shopName = map[Constants.SETTING_SHOP_NAME] ?: "OBET JOY GARAGE",
+            shopAddress = map[Constants.SETTING_SHOP_ADDRESS].orEmpty(),
+            shopPhone = map[Constants.SETTING_SHOP_PHONE].orEmpty(),
+            printerPaperWidth = map[Constants.SETTING_PRINTER_PAPER_WIDTH] ?: Constants.PAPER_WIDTH_58MM,
+            autoShowReceipt = (map[Constants.SETTING_AUTO_SHOW_RECEIPT] ?: "true").toBoolean(),
         )
     }
 

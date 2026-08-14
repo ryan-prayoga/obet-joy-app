@@ -38,3 +38,12 @@ data class DashboardSummary(
 
 /** Hasil "Tandai Semua Terpakai" (Phase 5) — bulk Mark Used semua barang pending di satu transaksi. */
 data class MarkAllUsedResult(val succeeded: Int, val failed: List<String>)
+
+/** Profil bengkel + printer/nota (Section 44, Phase 9) — disimpan sebagai key-value di SettingEntity. */
+data class AppSettings(
+    val shopName: String,
+    val shopAddress: String,
+    val shopPhone: String,
+    val printerPaperWidth: String,
+    val autoShowReceipt: Boolean,
+)

@@ -22,11 +22,14 @@ import com.obetjoy.pos.data.entity.TransactionItemEntity
 import com.obetjoy.pos.databinding.DialogCustomerInfoBinding
 import com.obetjoy.pos.databinding.DialogItemPickerBinding
 import com.obetjoy.pos.databinding.DialogPaymentBinding
+import com.obetjoy.pos.databinding.DialogReceiptBinding
 import com.obetjoy.pos.databinding.FragmentKasirBinding
 import com.obetjoy.pos.model.CompleteResult
+import com.obetjoy.pos.model.ReceiptData
 import com.obetjoy.pos.repository.PosRepository
 import com.obetjoy.pos.util.Constants
 import com.obetjoy.pos.util.CurrencyFormatter
+import com.obetjoy.pos.util.ReceiptFormatter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -281,6 +284,10 @@ class KasirFragment : Fragment() {
                     when (val result = repository.completeTransaction(transactionId, method, paid)) {
                         CompleteResult.Success -> {
                             Toast.makeText(requireContext(), "Transaksi selesai", Toast.LENGTH_SHORT).show()
+                            val settings = repository.getAppSettings()
+                            if (settings.autoShowReceipt) {
+                                repository.buildReceipt(transactionId)?.let { showReceiptDialog(it, settings.printerPaperWidth) }
+                            }
                             resetDraft()
                         }
                         is CompleteResult.InsufficientPayment -> Toast.makeText(
@@ -299,6 +306,18 @@ class KasirFragment : Fragment() {
                 }
             }
             .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    /** Auto-print (Phase 9) — cuma preview teks nota, printer fisik belum di-wire. */
+    private fun showReceiptDialog(receipt: ReceiptData, paperWidth: String) {
+        val dividerWidth = if (paperWidth == Constants.PAPER_WIDTH_80MM) 48 else 32
+        val receiptBinding = DialogReceiptBinding.inflate(LayoutInflater.from(requireContext()))
+        receiptBinding.textReceipt.text = ReceiptFormatter.format(receipt, dividerWidth)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Nota")
+            .setView(receiptBinding.root)
+            .setNegativeButton("Tutup", null)
             .show()
     }
 

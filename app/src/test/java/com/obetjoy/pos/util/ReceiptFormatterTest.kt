@@ -51,4 +51,12 @@ class ReceiptFormatterTest {
         val text = ReceiptFormatter.format(sampleReceipt())
         assertFalse(text.lowercase().contains("modal"))
     }
+
+    @Test
+    fun `dividerWidth ikut lebar kertas printer (Phase 9)`() {
+        val text58 = ReceiptFormatter.format(sampleReceipt(), dividerWidth = 32)
+        val text80 = ReceiptFormatter.format(sampleReceipt(), dividerWidth = 48)
+        assertTrue(text58.lines().any { it == "-".repeat(32) })
+        assertTrue(text80.lines().any { it == "-".repeat(48) })
+    }
 }
