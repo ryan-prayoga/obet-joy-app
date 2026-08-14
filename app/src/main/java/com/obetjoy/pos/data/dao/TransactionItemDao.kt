@@ -22,6 +22,20 @@ interface TransactionItemDao {
     @Query("SELECT * FROM transaction_items WHERE transactionId = :transactionId AND isRemoved = 0 ORDER BY id ASC")
     fun observeByTransaction(transactionId: Long): Flow<List<TransactionItemEntity>>
 
+    @Query("SELECT * FROM transaction_items WHERE transactionId = :transactionId AND isRemoved = 0")
+    suspend fun getActiveItems(transactionId: Long): List<TransactionItemEntity>
+
+    /** Cek apakah barang ini sudah ada di cart (Phase 3) — kalau ada, qty digabung bukan baris baru. */
+    @Query(
+        "SELECT * FROM transaction_items WHERE transactionId = :transactionId AND productId = :productId AND isRemoved = 0 LIMIT 1",
+    )
+    suspend fun getActiveByProduct(transactionId: Long, productId: Long): TransactionItemEntity?
+
+    @Query(
+        "SELECT * FROM transaction_items WHERE transactionId = :transactionId AND serviceId = :serviceId AND isRemoved = 0 LIMIT 1",
+    )
+    suspend fun getActiveByService(transactionId: Long, serviceId: Long): TransactionItemEntity?
+
     @Query("UPDATE transaction_items SET isRemoved = 1, updatedAt = :updatedAt WHERE id = :id")
     suspend fun markRemoved(id: Long, updatedAt: Long)
 

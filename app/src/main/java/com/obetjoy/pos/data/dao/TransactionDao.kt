@@ -54,4 +54,8 @@ interface TransactionDao {
         "SELECT COALESCE(SUM(grandTotal), 0) FROM transactions WHERE status = 'COMPLETED' AND completedAt >= :startOfDay AND completedAt < :endOfDay",
     )
     fun observeTodayRevenue(startOfDay: Long, endOfDay: Long): Flow<Long>
+
+    /** Dasar nomor urut invoice_number (Section 9) — hitung transaksi yang dibuat hari ini. */
+    @Query("SELECT COUNT(*) FROM transactions WHERE createdAt >= :startOfDay AND createdAt < :endOfDay")
+    suspend fun countCreatedBetween(startOfDay: Long, endOfDay: Long): Int
 }

@@ -7,11 +7,13 @@ import com.obetjoy.pos.data.entity.ProductEntity
 import com.obetjoy.pos.data.entity.ServiceEntity
 import com.obetjoy.pos.data.entity.StockMovementEntity
 import com.obetjoy.pos.data.entity.TransactionEntity
+import com.obetjoy.pos.data.entity.TransactionItemEntity
 import com.obetjoy.pos.model.DashboardSummary
 import com.obetjoy.pos.model.StockOpResult
 import com.obetjoy.pos.util.Constants
 import com.obetjoy.pos.util.DateFormatter
 import com.obetjoy.pos.util.InvoiceGenerator
+import com.obetjoy.pos.util.PlateNormalizer
 import com.obetjoy.pos.util.StockMath
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -217,10 +219,154 @@ class PosRepository(private val db: AppDatabase) {
         throw lastError ?: IllegalStateException("Gagal generate invoice number setelah $maxRetries percobaan")
     }
 
-    private fun countTransactionsToday(): Int {
-        // Placeholder sederhana Phase 1: dipakai hanya untuk nomor urut awal.
-        // DAO count query ditambahkan lengkap saat Phase 3 (POS) diimplementasi.
-        return 0
+    private suspend fun countTransactionsToday(): Int {
+        val now = System.currentTimeMillis()
+        return db.transactionDao().countCreatedBetween(DateFormatter.startOfDay(now), DateFormatter.endOfDay(now))
+    }
+
+    // --- Kasir / Cart (Phase 3) ---
+    // Mark Used, Undo, Return, Mark All Used, Complete (Section 17-25) sengaja BELUM di sini —
+    // ditambahkan Phase 4/5. Di sini cuma bangun draft: item + qty pesanan + data pelanggan,
+    // auto-save ke DB setiap perubahan (tidak ada tombol "Simpan" terpisah).
+
+    suspend fun getTransaction(id: Long): TransactionEntity? = db.transactionDao().getById(id)
+
+    fun observeTransaction(id: Long): Flow<TransactionEntity?> = db.transactionDao().observeById(id)
+
+    fun observeCartItems(transactionId: Long): Flow<List<TransactionItemEntity>> =
+        db.transactionItemDao().observeByTransaction(transactionId)
+
+    /** Draft dipakai lagi kalau [existingId] masih valid; kalau belum ada, buat baru (lazy, Section 9). */
+    suspend fun ensureDraft(existingId: Long?): TransactionEntity {
+        if (existingId != null) {
+            db.transactionDao().getById(existingId)?.let { return it }
+        }
+        return createDraftTransaction()
+    }
+
+    suspend fun addProductToCart(transactionId: Long, product: ProductEntity, qty: Int = 1) {
+        require(qty > 0) { "qty harus > 0" }
+        val now = System.currentTimeMillis()
+        db.withTransaction {
+            val existing = db.transactionItemDao().getActiveByProduct(transactionId, product.id)
+            if (existing != null) {
+                val newQty = existing.qty + qty
+                db.transactionItemDao().update(
+                    existing.copy(qty = newQty, subtotal = newQty * product.sellPrice, updatedAt = now),
+                )
+            } else {
+                db.transactionItemDao().insert(
+                    TransactionItemEntity(
+                        transactionId = transactionId,
+                        itemType = Constants.ITEM_TYPE_PRODUCT,
+                        productId = product.id,
+                        serviceId = null,
+                        itemName = product.name,
+                        qty = qty,
+                        usedQty = 0,
+                        returnedQty = 0,
+                        costPrice = product.costPrice,
+                        sellPrice = product.sellPrice,
+                        subtotal = qty * product.sellPrice,
+                        createdAt = now,
+                        updatedAt = now,
+                    ),
+                )
+            }
+            recalcTotals(transactionId, now)
+        }
+    }
+
+    suspend fun addServiceToCart(transactionId: Long, service: ServiceEntity, qty: Int = 1) {
+        require(qty > 0) { "qty harus > 0" }
+        val now = System.currentTimeMillis()
+        db.withTransaction {
+            val existing = db.transactionItemDao().getActiveByService(transactionId, service.id)
+            if (existing != null) {
+                val newQty = existing.qty + qty
+                db.transactionItemDao().update(
+                    existing.copy(qty = newQty, subtotal = newQty * service.price, updatedAt = now),
+                )
+            } else {
+                db.transactionItemDao().insert(
+                    TransactionItemEntity(
+                        transactionId = transactionId,
+                        itemType = Constants.ITEM_TYPE_SERVICE,
+                        productId = null,
+                        serviceId = service.id,
+                        itemName = service.name,
+                        qty = qty,
+                        usedQty = 0,
+                        returnedQty = 0,
+                        costPrice = 0,
+                        sellPrice = service.price,
+                        subtotal = qty * service.price,
+                        createdAt = now,
+                        updatedAt = now,
+                    ),
+                )
+            }
+            recalcTotals(transactionId, now)
+        }
+    }
+
+    /** Ubah qty pesanan di cart (BUKAN usedQty — itu Phase 4). qty <= 0 menghapus item (soft delete). */
+    suspend fun updateCartItemQty(transactionId: Long, itemId: Long, qty: Int) {
+        val now = System.currentTimeMillis()
+        db.withTransaction {
+            val item = db.transactionItemDao().getById(itemId) ?: return@withTransaction
+            if (qty <= 0) {
+                db.transactionItemDao().markRemoved(itemId, now)
+            } else {
+                db.transactionItemDao().update(item.copy(qty = qty, subtotal = qty * item.sellPrice, updatedAt = now))
+            }
+            recalcTotals(transactionId, now)
+        }
+    }
+
+    suspend fun removeCartItem(transactionId: Long, itemId: Long) {
+        val now = System.currentTimeMillis()
+        db.withTransaction {
+            db.transactionItemDao().markRemoved(itemId, now)
+            recalcTotals(transactionId, now)
+        }
+    }
+
+    /** Update data pelanggan/motor draft (Section 7) — tidak menyentuh cart/total. */
+    suspend fun updateTransactionCustomer(
+        transactionId: Long,
+        customerName: String?,
+        motorBrand: String?,
+        motorType: String?,
+        plateNumber: String?,
+    ) {
+        val existing = db.transactionDao().getById(transactionId) ?: return
+        db.transactionDao().update(
+            existing.copy(
+                customerName = customerName?.trim().takeUnless { it.isNullOrBlank() },
+                motorBrand = motorBrand?.trim().takeUnless { it.isNullOrBlank() },
+                motorType = motorType?.trim().takeUnless { it.isNullOrBlank() },
+                plateNumber = plateNumber?.trim().takeUnless { it.isNullOrBlank() },
+                plateNormalized = PlateNormalizer.normalize(plateNumber),
+                updatedAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    /** Dipanggil hanya di dalam DB transaction — jumlah ulang subtotal per tipe & grand total (Section 13). */
+    private suspend fun recalcTotals(transactionId: Long, now: Long) {
+        val items = db.transactionItemDao().getActiveItems(transactionId)
+        val subtotalProduct = items.filter { it.itemType == Constants.ITEM_TYPE_PRODUCT }.sumOf { it.subtotal }
+        val subtotalService = items.filter { it.itemType == Constants.ITEM_TYPE_SERVICE }.sumOf { it.subtotal }
+        val transaction = db.transactionDao().getById(transactionId) ?: return
+        db.transactionDao().update(
+            transaction.copy(
+                subtotalProduct = subtotalProduct,
+                subtotalService = subtotalService,
+                grandTotal = subtotalProduct + subtotalService,
+                updatedAt = now,
+            ),
+        )
     }
 
     // --- Dashboard (Section 36) ---
