@@ -37,10 +37,10 @@ class HomeFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 repository.observeDashboardSummary().collect { summary ->
-                    binding.textTransactionsToday.text = "Transaksi Hari Ini: ${summary.transactionsToday}"
-                    binding.textRevenueToday.text = "Omzet Hari Ini: ${CurrencyFormatter.format(summary.revenueToday)}"
-                    binding.textDraftCount.text = "Transaksi Berjalan: ${summary.draftCount}"
-                    binding.textLowStockCount.text = "Stok Menipis: ${summary.lowStockCount}"
+                    binding.textTransactionsToday.text = summary.transactionsToday.toString()
+                    binding.textRevenueToday.text = CurrencyFormatter.format(summary.revenueToday)
+                    binding.textDraftCount.text = summary.draftCount.toString()
+                    binding.textLowStockCount.text = summary.lowStockCount.toString()
                 }
             }
         }

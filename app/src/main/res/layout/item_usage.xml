@@ -5,10 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="12dp"
-    android:layout_marginVertical="4dp"
-    app:cardCornerRadius="10dp"
-    app:cardElevation="1dp">
-
+    android:layout_marginVertical="4dp">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -47,7 +44,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonUse"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.ObetJoy.Button.Outlined"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -57,7 +54,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonUndo"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.ObetJoy.Button.Outlined"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -67,7 +64,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonReturn"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.ObetJoy.Button.Outlined"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

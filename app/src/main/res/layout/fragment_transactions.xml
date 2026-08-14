@@ -8,12 +8,12 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layoutSearch"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_margin="12dp"
         android:hint="Cari invoice/pelanggan/plat"
-        app:startIconDrawable="@android:drawable/ic_menu_search"
+        app:startIconDrawable="@drawable/ic_search"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -44,7 +44,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipAll"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/Widget.ObetJoy.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
@@ -52,28 +52,28 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipDraft"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/Widget.ObetJoy.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Draft" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipCompleted"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/Widget.ObetJoy.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Selesai" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipCancelled"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/Widget.ObetJoy.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Batal" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipVoid"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/Widget.ObetJoy.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Void" />
@@ -97,8 +97,12 @@
 
     <TextView
         android:id="@+id/textEmpty"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingHorizontal="32dp"
+        android:textAlignment="center"
+        android:textColor="@color/on_surface_muted"
         android:text="Belum ada transaksi."
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="@id/recyclerTransactions"

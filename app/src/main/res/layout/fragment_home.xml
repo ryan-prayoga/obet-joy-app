@@ -10,62 +10,150 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="@dimen/space_lg">
 
-        <com.google.android.material.card.MaterialCardView
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_md"
+            android:text="@string/home_eyebrow"
+            android:textAppearance="@style/TextAppearance.ObetJoy.Eyebrow" />
+
+        <GridLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="2dp">
+            android:columnCount="2"
+            android:rowCount="2">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <!-- Transaksi hari ini -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Statistik Hari Ini"
-                    android:textStyle="bold"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:id="@+id/textTransactionsToday"
+                android:layout_columnWeight="1"
+                android:layout_row="0"
+                android:layout_column="0"
+                android:layout_margin="@dimen/space_xs">
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    tools:text="Transaksi Hari Ini: 0" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_md">
+                    <TextView
+                        android:id="@+id/textTransactionsToday"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.ObetJoy.StatNumber"
+                        tools:text="04" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/home_label_transactions"
+                        android:textAppearance="@style/TextAppearance.ObetJoy.Eyebrow" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:id="@+id/textRevenueToday"
+            <!-- Omzet hari ini -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_row="0"
+                android:layout_column="1"
+                android:layout_margin="@dimen/space_xs">
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    tools:text="Omzet Hari Ini: Rp0" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_md">
+                    <TextView
+                        android:id="@+id/textRevenueToday"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="14sp"
+                        android:autoSizeMaxTextSize="26sp"
+                        android:autoSizeStepGranularity="1sp"
+                        android:textAppearance="@style/TextAppearance.ObetJoy.StatNumber"
+                        tools:text="Rp850.000" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/home_label_revenue"
+                        android:textAppearance="@style/TextAppearance.ObetJoy.Eyebrow" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:id="@+id/textDraftCount"
+            <!-- Transaksi berjalan -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_row="1"
+                android:layout_column="0"
+                android:layout_margin="@dimen/space_xs">
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    tools:text="Transaksi Berjalan: 0" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_md">
+                    <TextView
+                        android:id="@+id/textDraftCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.ObetJoy.StatNumber"
+                        tools:text="01" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/home_label_draft"
+                        android:textAppearance="@style/TextAppearance.ObetJoy.Eyebrow" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:id="@+id/textLowStockCount"
+            <!-- Stok menipis (warn) -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_row="1"
+                android:layout_column="1"
+                android:layout_margin="@dimen/space_xs"
+                app:strokeColor="@color/low_stock_warning">
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/low_stock_warning"
-                    tools:text="Stok Menipis: 0" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_md">
+                    <TextView
+                        android:id="@+id/textLowStockCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.ObetJoy.StatNumber.Warn"
+                        tools:text="03" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/home_label_low_stock"
+                        android:textAppearance="@style/TextAppearance.ObetJoy.Eyebrow"
+                        android:textColor="@color/low_stock_warning" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </GridLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonNewTransaction"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Transaksi Baru" />
+            android:layout_marginTop="@dimen/space_sm"
+            android:text="@string/home_cta"
+            app:icon="@drawable/ic_add"
+            app:iconGravity="textStart" />
 
     </LinearLayout>
 

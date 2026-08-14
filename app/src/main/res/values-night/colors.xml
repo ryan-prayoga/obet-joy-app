@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Role tokens — night (dashboard identity, app default) -->
+    <color name="primary">@color/racing_red</color>
+    <color name="primary_dark">#7A0F13</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="accent">@color/chrome</color>
+    <color name="background">@color/onyx</color>
+    <color name="surface">@color/gunmetal</color>
+    <color name="on_surface">@color/paper</color>
+    <color name="on_surface_muted">@color/ash</color>
+    <color name="outline">@color/steel</color>
+    <color name="error">@color/racing_red_bright</color>
+    <color name="low_stock_warning">@color/racing_red_bright</color>
+</resources>

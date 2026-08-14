@@ -9,9 +9,18 @@
     <string name="nav_riwayat">Riwayat</string>
     <string name="nav_stok">Stok</string>
     <string name="nav_pengaturan">Pengaturan</string>
+    <string name="nav_more">Lainnya</string>
 
     <string name="default_shop_name">OBET JOY</string>
     <string name="default_shop_tagline">GARAGE</string>
+
+    <string name="home_eyebrow">Statistik Hari Ini</string>
+    <string name="home_label_transactions">Transaksi</string>
+    <string name="home_label_revenue">Omzet</string>
+    <string name="home_label_draft">Berjalan</string>
+    <string name="home_label_low_stock">Stok Menipis</string>
+    <string name="home_cta">Transaksi Baru</string>
+    <string name="home_cta_sub">Mulai order kasir</string>
 
     <string name="placeholder_coming_soon">%1$s — belum diimplementasi (Phase berikutnya)</string>
 </resources>

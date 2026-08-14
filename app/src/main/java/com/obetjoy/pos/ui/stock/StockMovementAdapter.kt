@@ -28,7 +28,7 @@ class StockMovementAdapter : ListAdapter<StockMovementEntity, StockMovementAdapt
             binding.textType.text = movement.type
             binding.textQuantity.text = if (movement.quantity >= 0) "+${movement.quantity}" else movement.quantity.toString()
             binding.textQuantity.setTextColor(
-                binding.root.context.getColor(if (movement.quantity < 0) R.color.error else R.color.primary),
+                binding.root.context.getColor(if (movement.quantity < 0) R.color.error else R.color.on_surface),
             )
             binding.textDate.text = DateFormatter.formatDateTime(movement.createdAt)
             if (movement.note.isNullOrBlank()) {

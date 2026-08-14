@@ -1,12 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#1B5E20</color>
-    <color name="primary_dark">#0D3D12</color>
+    <!-- Brand constants (fixed, same in day & night) -->
+    <color name="racing_red">#E31E24</color>
+    <color name="racing_red_bright">#FF4136</color>
+    <color name="chrome">#C9CDD1</color>
+    <color name="ash">#8B8D92</color>
+    <color name="onyx">#131417</color>
+    <color name="gunmetal">#1F2024</color>
+    <color name="steel">#34363B</color>
+    <color name="paper">#D9D7D2</color>
+
+    <!-- Role tokens — day (light workshop floor) -->
+    <color name="primary">@color/racing_red</color>
+    <color name="primary_dark">#A3151A</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="accent">#FFA000</color>
-    <color name="background">#FFFFFF</color>
-    <color name="surface">#F5F5F5</color>
-    <color name="on_surface">#1A1A1A</color>
-    <color name="error">#B3261E</color>
-    <color name="low_stock_warning">#D84315</color>
+    <color name="accent">@color/chrome</color>
+    <color name="background">#F4F2EE</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="on_surface">#26282C</color>
+    <color name="on_surface_muted">#63656A</color>
+    <color name="outline">#DCDAD4</color>
+    <color name="error">#C4161C</color>
+    <color name="low_stock_warning">@color/error</color>
 </resources>

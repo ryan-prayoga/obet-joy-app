@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ============ Shape ============ -->
+    <style name="ShapeAppearance.ObetJoy.Small" parent="ShapeAppearance.Material3.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_button</item>
+    </style>
+
+    <style name="ShapeAppearance.ObetJoy.Medium" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_card</item>
+    </style>
+
+    <!-- ============ Typography ============ -->
+    <!-- Display: condensed, bold, tracked, uppercase — headline/CTA voice -->
+    <style name="TextAppearance.ObetJoy.Display" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">sans-serif-condensed</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.ObetJoy.Title" parent="TextAppearance.ObetJoy.Display">
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- Eyebrow: mono caption label, e.g. "STATISTIK HARI INI" -->
+    <style name="TextAppearance.ObetJoy.Eyebrow" parent="TextAppearance.Material3.LabelSmall">
+        <item name="fontFamily">monospace</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/on_surface_muted</item>
+    </style>
+
+    <!-- Gauge/mono: tabular digits for stat numbers, prices, receipts -->
+    <style name="TextAppearance.ObetJoy.StatNumber" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="fontFamily">monospace</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.ObetJoy.StatNumber.Warn">
+        <item name="android:textColor">@color/low_stock_warning</item>
+    </style>
+
+    <style name="TextAppearance.ObetJoy.Price" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">monospace</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- ============ Components ============ -->
+    <style name="Widget.ObetJoy.Button.Primary" parent="Widget.Material3.Button">
+        <item name="fontFamily">sans-serif-condensed</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">14dp</item>
+        <item name="android:elevation">3dp</item>
+        <item name="backgroundTint">@color/primary</item>
+        <item name="cornerRadius">@dimen/radius_button</item>
+        <item name="rippleColor">@color/on_primary</item>
+    </style>
+
+    <!-- Tonal (soft-fill) — dipakai buat aksi sekunder ("+ Barang", "+ Jasa") biar gak
+         berasa kotak kosong kaku; merah tetap eksklusif buat CTA utama. -->
+    <style name="Widget.ObetJoy.Button.Outlined" parent="Widget.Material3.Button.TonalButton">
+        <item name="fontFamily">sans-serif-condensed</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:minHeight">50dp</item>
+        <item name="cornerRadius">@dimen/radius_button</item>
+        <item name="backgroundTint">@color/outline</item>
+        <item name="android:textColor">@color/on_surface</item>
+    </style>
+
+    <style name="Widget.ObetJoy.Button.Stepper" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="cornerRadius">@dimen/radius_chip</item>
+        <item name="backgroundTint">@color/outline</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="rippleColor">@color/primary</item>
+    </style>
+
+    <style name="Widget.ObetJoy.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="fontFamily">sans-serif-condensed</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.03</item>
+    </style>
+
+    <style name="Widget.ObetJoy.CardView" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardCornerRadius">@dimen/radius_card</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">@color/outline</item>
+        <item name="strokeWidth">@dimen/stroke_hairline</item>
+        <item name="cardBackgroundColor">@color/surface</item>
+    </style>
+
+    <!-- Filter chip (Riwayat status filter) — checked state pakai merah brand, bukan colorSecondaryContainer global -->
+    <style name="Widget.ObetJoy.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_filter_bg</item>
+        <item name="android:textColor">@color/chip_filter_text</item>
+        <item name="chipIconTint">@color/chip_filter_text</item>
+        <item name="checkedIconTint">@color/chip_filter_text</item>
+        <item name="chipStrokeWidth">0dp</item>
+    </style>
+
+    <!-- Bottom-nav item: icon + label fused into one pill, checked state = filled -->
+    <style name="Widget.ObetJoy.Chip.Nav" parent="Widget.Material3.Chip.Filter">
+        <item name="android:textAppearance">@style/TextAppearance.Material3.LabelLarge</item>
+        <item name="android:textColor">@color/nav_item_text_tint</item>
+        <item name="android:textSize">12sp</item>
+        <item name="chipBackgroundColor">@color/chip_nav_bg</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipCornerRadius">20dp</item>
+        <item name="chipMinHeight">44dp</item>
+        <item name="chipIconSize">21dp</item>
+        <item name="chipIconTint">@color/nav_item_icon_tint</item>
+        <item name="chipIconVisible">true</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="closeIconVisible">false</item>
+        <item name="rippleColor">@color/outline</item>
+        <item name="chipStartPadding">10dp</item>
+        <item name="chipEndPadding">12dp</item>
+        <item name="iconStartPadding">0dp</item>
+        <item name="iconEndPadding">4dp</item>
+        <item name="ensureMinTouchTargetSize">false</item>
+    </style>
+
+    <!-- Divider strip used as the brand's signature tacho accent line — fades out like a speed streak -->
+    <style name="Widget.ObetJoy.AccentDivider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">3dp</item>
+        <item name="android:background">@drawable/gradient_accent_fade</item>
+    </style>
+
+    <!-- Page header: big inline title that blends into the page, no boxed app-bar feel -->
+    <style name="Widget.ObetJoy.PageTitle" parent="TextAppearance.ObetJoy.Display">
+        <item name="android:textSize">30sp</item>
+    </style>
+
+</resources>

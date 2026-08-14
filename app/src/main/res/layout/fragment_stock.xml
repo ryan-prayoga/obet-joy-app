@@ -50,9 +50,13 @@
 
             <TextView
                 android:id="@+id/textEmptyUsage"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
+                android:gravity="center"
+                android:paddingHorizontal="32dp"
+                android:textAlignment="center"
+                android:textColor="@color/on_surface_muted"
                 android:text="Belum ada barang menunggu dipakai. Buat transaksi di Kasir dulu."
                 android:visibility="gone" />
 
@@ -66,12 +70,12 @@
             android:visibility="gone">
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="12dp"
                 android:hint="Cari barang"
-                app:startIconDrawable="@android:drawable/ic_menu_search">
+                app:startIconDrawable="@drawable/ic_search">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/editSearchProduct"
@@ -95,9 +99,13 @@
 
                 <TextView
                     android:id="@+id/textEmptyProducts"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
+                    android:gravity="center"
+                    android:paddingHorizontal="32dp"
+                    android:textAlignment="center"
+                    android:textColor="@color/on_surface_muted"
                     android:text="Belum ada barang."
                     android:visibility="gone" />
 

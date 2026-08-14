@@ -11,8 +11,6 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_margin="12dp"
-        app:cardCornerRadius="10dp"
-        app:cardElevation="1dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -41,7 +39,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonCustomerInfo"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                style="@style/Widget.ObetJoy.Button.Text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -63,7 +61,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonAddProduct"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Widget.ObetJoy.Button.Outlined"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -72,7 +70,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonAddService"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Widget.ObetJoy.Button.Outlined"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -96,8 +94,12 @@
 
     <TextView
         android:id="@+id/textEmptyCart"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingHorizontal="32dp"
+        android:textAlignment="center"
+        android:textColor="@color/on_surface_muted"
         android:text="Keranjang kosong. Tap + Barang atau + Jasa."
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="@id/recyclerCart"
@@ -110,8 +112,6 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_margin="12dp"
-        app:cardCornerRadius="10dp"
-        app:cardElevation="2dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -126,22 +126,28 @@
                 android:id="@+id/textSubtotalProduct"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textSize="13sp"
+                android:fontFamily="monospace"
+                android:textColor="@color/on_surface_muted"
+                android:textSize="12sp"
                 tools:text="Subtotal Barang: Rp0" />
 
             <TextView
                 android:id="@+id/textSubtotalService"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textSize="13sp"
+                android:fontFamily="monospace"
+                android:textColor="@color/on_surface_muted"
+                android:textSize="12sp"
                 tools:text="Subtotal Jasa: Rp0" />
 
             <TextView
                 android:id="@+id/textGrandTotal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textSize="17sp"
+                android:layout_marginTop="6dp"
+                android:fontFamily="monospace"
+                android:textColor="@color/primary"
+                android:textSize="22sp"
                 android:textStyle="bold"
                 tools:text="Total: Rp0" />
 
@@ -154,7 +160,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonNewTransaction"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                style="@style/Widget.ObetJoy.Button.Text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"

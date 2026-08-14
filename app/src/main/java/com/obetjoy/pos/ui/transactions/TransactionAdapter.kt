@@ -33,7 +33,7 @@ class TransactionAdapter(
             binding.textStatus.setTextColor(
                 binding.root.context.getColor(
                     when (transaction.status) {
-                        Constants.STATUS_COMPLETED -> R.color.primary
+                        Constants.STATUS_COMPLETED -> R.color.on_surface
                         Constants.STATUS_CANCELLED, Constants.STATUS_VOID -> R.color.error
                         else -> R.color.on_surface
                     },
