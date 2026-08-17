@@ -526,6 +526,7 @@ class PosRepository(private val db: AppDatabase) {
                 result = StockOpResult.InsufficientStock(available = returnable, requested = qty)
                 return@withTransaction
             }
+            val product = db.productDao().getById(productId) ?: return@withTransaction
             val newReturned = item.returnedQty + qty
             val billableQty = (item.qty - newReturned).coerceAtLeast(0)
             db.transactionItemDao().update(
