@@ -10,6 +10,7 @@ import com.obetjoy.pos.R
 import com.obetjoy.pos.data.entity.StockMovementEntity
 import com.obetjoy.pos.databinding.ItemStockMovementBinding
 import com.obetjoy.pos.util.DateFormatter
+import com.obetjoy.pos.util.StatusFormatter
 
 /** Riwayat movement satu produk (Section 15/16) — dialog "Riwayat Stok" (Phase 4 stock detail). */
 class StockMovementAdapter : ListAdapter<StockMovementEntity, StockMovementAdapter.ViewHolder>(DIFF) {
@@ -25,7 +26,7 @@ class StockMovementAdapter : ListAdapter<StockMovementEntity, StockMovementAdapt
 
     class ViewHolder(private val binding: ItemStockMovementBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(movement: StockMovementEntity) {
-            binding.textType.text = movement.type
+            binding.textType.text = StatusFormatter.formatMovementType(movement.type)
             binding.textQuantity.text = if (movement.quantity >= 0) "+${movement.quantity}" else movement.quantity.toString()
             binding.textQuantity.setTextColor(
                 binding.root.context.getColor(if (movement.quantity < 0) R.color.error else R.color.on_surface),

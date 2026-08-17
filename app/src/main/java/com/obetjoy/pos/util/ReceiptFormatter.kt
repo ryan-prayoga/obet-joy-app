@@ -38,7 +38,7 @@ object ReceiptFormatter {
         if (receipt.paidAmount != null) sb.appendLine("Bayar: ${CurrencyFormatter.formatPlain(receipt.paidAmount)}")
         if (receipt.changeAmount != null) sb.appendLine("Kembali: ${CurrencyFormatter.formatPlain(receipt.changeAmount)}")
         if (!receipt.paymentMethod.isNullOrBlank()) sb.appendLine("Metode: ${receipt.paymentMethod}")
-        sb.appendLine("Status: ${receipt.transactionStatus}")
+        sb.appendLine("Status: ${StatusFormatter.formatTransactionStatus(receipt.transactionStatus)}")
 
         return sb.toString().trim()
     }

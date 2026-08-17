@@ -7,7 +7,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.obetjoy.pos.data.dao.ProductUsageRow
 import com.obetjoy.pos.databinding.ItemUsageBinding
-import com.obetjoy.pos.model.ItemStatus
+import com.obetjoy.pos.util.StatusFormatter
 
 /** Baris barang di tab "Pemakaian" (Phase 4) — Mark Used / Undo / Return per item transaksi. */
 class UsageAdapter(
@@ -33,7 +33,7 @@ class UsageAdapter(
             onReturn: (ProductUsageRow) -> Unit,
         ) {
             val item = row.item
-            val status = ItemStatus.derive(item.qty, item.usedQty, item.returnedQty)
+            val status = StatusFormatter.formatItemStatus(item.qty, item.usedQty, item.returnedQty)
             binding.textInvoice.text = row.invoiceNumber
             binding.textItemName.text = item.itemName
             binding.textStatus.text =

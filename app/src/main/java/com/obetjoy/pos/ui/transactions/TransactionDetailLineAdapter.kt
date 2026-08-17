@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.obetjoy.pos.data.entity.TransactionItemEntity
 import com.obetjoy.pos.databinding.ItemTransactionDetailLineBinding
 import com.obetjoy.pos.util.CurrencyFormatter
+import com.obetjoy.pos.util.StatusFormatter
 
 /** Baris item read-only di dialog detail transaksi (Phase 7) — tanpa aksi, cuma tampilan. */
 class TransactionDetailLineAdapter : ListAdapter<TransactionItemEntity, TransactionDetailLineAdapter.ViewHolder>(DIFF) {
@@ -23,8 +24,9 @@ class TransactionDetailLineAdapter : ListAdapter<TransactionItemEntity, Transact
 
     class ViewHolder(private val binding: ItemTransactionDetailLineBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: TransactionItemEntity) {
+            val statusLabel = StatusFormatter.formatItemStatus(item.qty, item.usedQty, item.returnedQty)
             binding.textName.text = item.itemName
-            binding.textQtyStatus.text = "Qty ${item.qty} · Dipakai ${item.usedQty} · Retur ${item.returnedQty}"
+            binding.textQtyStatus.text = "Qty ${item.qty} · Dipakai ${item.usedQty} · Retur ${item.returnedQty} · $statusLabel"
             binding.textSubtotal.text = CurrencyFormatter.format(item.subtotal)
         }
     }

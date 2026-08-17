@@ -307,6 +307,24 @@ class KasirFragment : Fragment() {
         paymentBinding.textTotal.text = "Total: ${CurrencyFormatter.format(grandTotal)}"
         paymentBinding.editPaidAmount.setText(grandTotal.toString())
 
+        fun setPaid(amount: Long) {
+            paymentBinding.editPaidAmount.setText(amount.toString())
+            paymentBinding.editPaidAmount.setSelection(paymentBinding.editPaidAmount.text?.length ?: 0)
+        }
+
+        paymentBinding.chipExact.setOnClickListener { setPaid(grandTotal) }
+
+        // Setup quick cash suggestion chips
+        val quickAmounts = calculateQuickCashSuggestions(grandTotal)
+        val quickChips = listOf(paymentBinding.chipQuick1, paymentBinding.chipQuick2, paymentBinding.chipQuick3)
+        quickChips.forEach { it.visibility = View.GONE }
+        quickAmounts.take(3).forEachIndexed { index, amount ->
+            val chip = quickChips[index]
+            chip.visibility = View.VISIBLE
+            chip.text = CurrencyFormatter.formatPlain(amount)
+            chip.setOnClickListener { setPaid(amount) }
+        }
+
         fun updateChange() {
             val paid = paymentBinding.editPaidAmount.text?.toString()?.toLongOrNull() ?: 0L
             paymentBinding.textChange.text = "Kembalian: ${CurrencyFormatter.format((paid - grandTotal).coerceAtLeast(0))}"
@@ -401,6 +419,24 @@ class KasirFragment : Fragment() {
             }
             .setNegativeButton("Batal", null)
             .show()
+    }
+
+    private fun calculateQuickCashSuggestions(grandTotal: Long): List<Long> {
+        if (grandTotal <= 0) return emptyList()
+        val suggestions = mutableListOf<Long>()
+        if (grandTotal < 20_000L) suggestions.add(20_000L)
+        if (grandTotal < 50_000L) suggestions.add(50_000L)
+        if (grandTotal < 100_000L) suggestions.add(100_000L)
+        if (grandTotal < 200_000L) suggestions.add(200_000L)
+
+        val round50k = ((grandTotal + 49_999L) / 50_000L) * 50_000L
+        if (round50k > grandTotal) suggestions.add(round50k)
+        val round100k = ((grandTotal + 99_999L) / 100_000L) * 100_000L
+        if (round100k > grandTotal) suggestions.add(round100k)
+        val round100kPlus = round100k + 100_000L
+        if (round100kPlus > grandTotal) suggestions.add(round100kPlus)
+
+        return suggestions.filter { it > grandTotal }.distinct().sorted()
     }
 
     override fun onDestroyView() {

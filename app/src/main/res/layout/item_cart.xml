@@ -55,24 +55,27 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonMinus"
                 style="@style/Widget.ObetJoy.Button.Stepper"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:textSize="20sp"
                 android:text="−" />
 
             <TextView
                 android:id="@+id/textQty"
-                android:layout_width="40dp"
+                android:layout_width="44dp"
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:fontFamily="monospace"
-                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textSize="16sp"
                 tools:text="2" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonPlus"
                 style="@style/Widget.ObetJoy.Button.Stepper"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:textSize="20sp"
                 android:text="+" />
 
             <View
@@ -84,7 +87,8 @@
                 android:id="@+id/buttonRemove"
                 style="@style/Widget.ObetJoy.Button.Text"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
+                android:minHeight="44dp"
                 android:text="Hapus"
                 android:textColor="@color/error" />
 

@@ -25,6 +25,7 @@ import com.obetjoy.pos.util.Constants
 import com.obetjoy.pos.util.CurrencyFormatter
 import com.obetjoy.pos.util.DateFormatter
 import com.obetjoy.pos.util.ReceiptFormatter
+import com.obetjoy.pos.util.StatusFormatter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -93,7 +94,7 @@ class TransactionsFragment : Fragment() {
         detailBinding.recyclerItems.layoutManager = LinearLayoutManager(requireContext())
         detailBinding.recyclerItems.adapter = itemsAdapter
 
-        detailBinding.textStatus.text = transaction.status
+        detailBinding.textStatus.text = StatusFormatter.formatTransactionStatus(transaction.status)
         detailBinding.textDate.text = DateFormatter.formatDateTime(transaction.createdAt)
         val summary = listOfNotNull(transaction.customerName, transaction.motorBrand, transaction.motorType, transaction.plateNumber)
         if (summary.isNotEmpty()) {

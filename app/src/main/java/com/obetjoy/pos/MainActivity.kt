@@ -12,9 +12,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.navOptions
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.chip.Chip
 import com.obetjoy.pos.databinding.ActivityMainBinding
-import com.obetjoy.pos.databinding.PopupMoreBinding
+import com.obetjoy.pos.databinding.BottomSheetMoreBinding
 
 class MainActivity : AppCompatActivity() {
 
@@ -123,51 +124,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Popup "Lainnya" — seukuran navbar (nempel di margin kiri-kanan yang sama) dan muncul
-     * ngambang tepat di atasnya.
+     * Bottom Sheet "Lainnya" — Kartu sentuh besar ramah mekanik/kasir dengan ikon & deskripsi jelas.
      */
     private fun showMorePopup(navController: NavController) {
-        val anchor = binding.navRow.parent as View // MaterialCardView pembungkus navRow
-        val popupBinding = PopupMoreBinding.inflate(layoutInflater)
+        val sheetBinding = BottomSheetMoreBinding.inflate(layoutInflater)
+        val dialog = BottomSheetDialog(this)
+        dialog.setContentView(sheetBinding.root)
 
-        val popupWindow = PopupWindow(
-            popupBinding.root,
-            anchor.width,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            true,
-        ).apply {
-            isOutsideTouchable = true
-            setBackgroundDrawable(ColorDrawable(0))
-            elevation = 12f
-        }
-
-        popupWindow.setOnDismissListener {
+        dialog.setOnDismissListener {
             val currentDestId = navController.currentDestination?.id
             val activeChip = destinationForChip.entries.find { it.value == currentDestId }?.key
                 ?: if (currentDestId in overflowDestinations) binding.navMore else binding.navHome
             setCheckedChip(allChips, labelForChip, activeChip)
         }
 
-        popupBinding.rowBarang.setOnClickListener {
+        sheetBinding.cardBarang.setOnClickListener {
+            dialog.dismiss()
             navController.navigate(R.id.productsFragment, null, overflowNavOptions())
-            popupWindow.dismiss()
         }
-        popupBinding.rowJasa.setOnClickListener {
+        sheetBinding.cardJasa.setOnClickListener {
+            dialog.dismiss()
             navController.navigate(R.id.servicesFragment, null, overflowNavOptions())
-            popupWindow.dismiss()
         }
-        popupBinding.rowPengaturan.setOnClickListener {
+        sheetBinding.cardPengaturan.setOnClickListener {
+            dialog.dismiss()
             navController.navigate(R.id.settingsFragment, null, overflowNavOptions())
-            popupWindow.dismiss()
         }
 
-        popupBinding.root.measure(
-            View.MeasureSpec.makeMeasureSpec(anchor.width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-        )
-        val gap = (8 * resources.displayMetrics.density).toInt()
-        val yOffset = -(anchor.height + popupBinding.root.measuredHeight + gap)
-        popupWindow.showAsDropDown(anchor, 0, yOffset)
+        dialog.show()
     }
 
     companion object {
