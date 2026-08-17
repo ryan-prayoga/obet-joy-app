@@ -27,7 +27,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Harga Modal (Rp)">
+            android:hint="Harga Modal (Rp, opsional)">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editCostPrice"
                 android:layout_width="match_parent"
@@ -54,7 +54,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Stok Awal">
+            android:hint="Stok Awal (opsional, default 0)">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editInitialStock"
                 android:layout_width="match_parent"
@@ -68,7 +68,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:layout_marginBottom="16dp"
-            android:hint="Stok Minimum (peringatan)">
+            android:hint="Stok Minimum (opsional, default 0)">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editMinimumStock"
                 android:layout_width="match_parent"

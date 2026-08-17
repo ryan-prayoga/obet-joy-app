@@ -26,7 +26,12 @@ class ProductAdapter(
     class ViewHolder(private val binding: ItemProductBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(product: ProductEntity, onClick: (ProductEntity) -> Unit) {
             binding.textName.text = product.name
-            binding.textPrices.text = "Modal ${CurrencyFormatter.format(product.costPrice)} · Jual ${CurrencyFormatter.format(product.sellPrice)}"
+            val priceText = if (product.costPrice > 0) {
+                "Modal ${CurrencyFormatter.format(product.costPrice)} · Jual ${CurrencyFormatter.format(product.sellPrice)}"
+            } else {
+                "Jual ${CurrencyFormatter.format(product.sellPrice)}"
+            }
+            binding.textPrices.text = priceText
             binding.textStock.text = "Stok: ${product.stock}"
             val lowStock = product.stock <= product.minimumStock
             binding.textStock.setTextColor(

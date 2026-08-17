@@ -103,13 +103,14 @@ class ProductsFragment : Fragment() {
         val formBinding = DialogProductFormBinding.inflate(LayoutInflater.from(requireContext()))
         if (existing != null) {
             formBinding.editName.setText(existing.name)
-            formBinding.editCostPrice.setText(existing.costPrice.toString())
+            if (existing.costPrice > 0) {
+                formBinding.editCostPrice.setText(existing.costPrice.toString())
+            }
             formBinding.editSellPrice.setText(existing.sellPrice.toString())
-            formBinding.editMinimumStock.setText(existing.minimumStock.toString())
+            if (existing.minimumStock > 0) {
+                formBinding.editMinimumStock.setText(existing.minimumStock.toString())
+            }
             formBinding.layoutInitialStock.visibility = View.GONE // stok awal cuma saat tambah baru
-        } else {
-            formBinding.editInitialStock.setText("0")
-            formBinding.editMinimumStock.setText("0")
         }
 
         MaterialAlertDialogBuilder(requireContext())
@@ -117,17 +118,17 @@ class ProductsFragment : Fragment() {
             .setView(formBinding.root)
             .setPositiveButton("Simpan") { _, _ ->
                 val name = formBinding.editName.text?.toString()?.trim().orEmpty()
-                val cost = formBinding.editCostPrice.text?.toString()?.toLongOrNull()
+                val cost = formBinding.editCostPrice.text?.toString()?.toLongOrNull() ?: 0L
                 val sell = formBinding.editSellPrice.text?.toString()?.toLongOrNull()
                 val minStock = formBinding.editMinimumStock.text?.toString()?.toIntOrNull() ?: 0
 
-                if (name.isBlank() || cost == null || sell == null) {
-                    Toast.makeText(requireContext(), "Nama, harga modal, dan harga jual wajib diisi", Toast.LENGTH_SHORT).show()
+                if (name.isBlank() || sell == null) {
+                    Toast.makeText(requireContext(), "Nama dan harga jual wajib diisi", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 
                 if (cost < 0 || sell < 0 || minStock < 0) {
-                    Toast.makeText(requireContext(), "Harga dan stok minimum tidak boleh bernilai negatif", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Harga dan stok tidak boleh bernilai negatif", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 

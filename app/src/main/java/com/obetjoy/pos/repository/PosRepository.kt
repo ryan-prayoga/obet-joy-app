@@ -38,10 +38,10 @@ class PosRepository(private val db: AppDatabase) {
 
     suspend fun addProduct(
         name: String,
-        costPrice: Long,
+        costPrice: Long = 0L,
         sellPrice: Long,
-        initialStock: Int,
-        minimumStock: Int,
+        initialStock: Int = 0,
+        minimumStock: Int = 0,
     ): Long {
         require(name.isNotBlank()) { "Nama barang tidak boleh kosong" }
         require(costPrice >= 0) { "Harga modal harus >= 0" }
@@ -87,9 +87,9 @@ class PosRepository(private val db: AppDatabase) {
     suspend fun updateProduct(
         id: Long,
         name: String,
-        costPrice: Long,
+        costPrice: Long = 0L,
         sellPrice: Long,
-        minimumStock: Int,
+        minimumStock: Int = 0,
     ) {
         require(name.isNotBlank()) { "Nama barang tidak boleh kosong" }
         require(costPrice >= 0) { "Harga modal harus >= 0" }
@@ -173,14 +173,14 @@ class PosRepository(private val db: AppDatabase) {
 
     suspend fun getService(id: Long): ServiceEntity? = db.serviceDao().getById(id)
 
-    suspend fun addService(name: String, price: Long): Long {
+    suspend fun addService(name: String, price: Long = 0L): Long {
         require(name.isNotBlank()) { "Nama jasa tidak boleh kosong" }
         require(price >= 0) { "Harga jasa harus >= 0" }
         val now = System.currentTimeMillis()
         return db.serviceDao().insert(ServiceEntity(name = name.trim(), price = price, createdAt = now, updatedAt = now))
     }
 
-    suspend fun updateService(id: Long, name: String, price: Long) {
+    suspend fun updateService(id: Long, name: String, price: Long = 0L) {
         require(name.isNotBlank()) { "Nama jasa tidak boleh kosong" }
         require(price >= 0) { "Harga jasa harus >= 0" }
         val existing = db.serviceDao().getById(id) ?: return

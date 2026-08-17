@@ -94,7 +94,9 @@ class ServicesFragment : Fragment() {
         val formBinding = DialogServiceFormBinding.inflate(LayoutInflater.from(requireContext()))
         if (existing != null) {
             formBinding.editName.setText(existing.name)
-            formBinding.editPrice.setText(existing.price.toString())
+            if (existing.price > 0) {
+                formBinding.editPrice.setText(existing.price.toString())
+            }
         }
 
         MaterialAlertDialogBuilder(requireContext())
@@ -102,15 +104,15 @@ class ServicesFragment : Fragment() {
             .setView(formBinding.root)
             .setPositiveButton("Simpan") { _, _ ->
                 val name = formBinding.editName.text?.toString()?.trim().orEmpty()
-                val price = formBinding.editPrice.text?.toString()?.toLongOrNull()
+                val price = formBinding.editPrice.text?.toString()?.toLongOrNull() ?: 0L
 
-                if (name.isBlank() || price == null) {
-                    Toast.makeText(requireContext(), "Nama dan harga wajib diisi", Toast.LENGTH_SHORT).show()
+                if (name.isBlank()) {
+                    Toast.makeText(requireContext(), "Nama jasa wajib diisi", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 
                 if (price < 0) {
-                    Toast.makeText(requireContext(), "Harga jasa tidak boleh bernilai negatif", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Tarif jasa tidak boleh bernilai negatif", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 
