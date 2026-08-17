@@ -128,6 +128,14 @@ class TransactionsFragment : Fragment() {
             detailBinding.buttonReprint.setOnClickListener { showReceipt(transaction.id) }
         }
         if (transaction.status == Constants.STATUS_DRAFT) {
+            detailBinding.buttonResume.visibility = View.VISIBLE
+            detailBinding.buttonResume.setOnClickListener {
+                dialog.dismiss()
+                val mainActivity = activity as? com.obetjoy.pos.MainActivity
+                if (mainActivity != null) {
+                    mainActivity.navigateToKasir(transaction.id)
+                }
+            }
             detailBinding.buttonCancel.visibility = View.VISIBLE
             detailBinding.buttonCancel.setOnClickListener {
                 showReasonDialog(title = "Batalkan Transaksi", required = false) { reason ->

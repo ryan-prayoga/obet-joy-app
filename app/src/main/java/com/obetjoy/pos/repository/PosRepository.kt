@@ -25,13 +25,12 @@ import com.obetjoy.pos.util.StockMath
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-/**
- * Phase 1: skeleton wiring DAO -> domain saja. Business logic transaksional berat
- * (Mark Used, Undo, Return, Mark All Used, Complete — Section 17-25) ditambahkan
- * di Phase 4/5 sesuai Development Order.
- */
 class PosRepository(private val db: AppDatabase) {
+
+    private val draftCreationMutex = Mutex()
 
     // --- Product ---
     fun observeActiveProducts(): Flow<List<ProductEntity>> = db.productDao().observeActive()
@@ -44,11 +43,17 @@ class PosRepository(private val db: AppDatabase) {
         initialStock: Int,
         minimumStock: Int,
     ): Long {
+        require(name.isNotBlank()) { "Nama barang tidak boleh kosong" }
+        require(costPrice >= 0) { "Harga modal harus >= 0" }
+        require(sellPrice >= 0) { "Harga jual harus >= 0" }
+        require(initialStock >= 0) { "Stok awal harus >= 0" }
+        require(minimumStock >= 0) { "Stok minimum harus >= 0" }
+
         val now = System.currentTimeMillis()
         return db.withTransaction {
             val id = db.productDao().insert(
                 ProductEntity(
-                    name = name,
+                    name = name.trim(),
                     costPrice = costPrice,
                     sellPrice = sellPrice,
                     stock = initialStock,
@@ -74,7 +79,7 @@ class PosRepository(private val db: AppDatabase) {
         }
     }
 
-    fun searchActiveProducts(query: String): Flow<List<ProductEntity>> = db.productDao().search(query)
+    fun searchActiveProducts(query: String): Flow<List<ProductEntity>> = db.productDao().search(query.trim())
 
     suspend fun getProduct(id: Long): ProductEntity? = db.productDao().getById(id)
 
@@ -86,10 +91,15 @@ class PosRepository(private val db: AppDatabase) {
         sellPrice: Long,
         minimumStock: Int,
     ) {
+        require(name.isNotBlank()) { "Nama barang tidak boleh kosong" }
+        require(costPrice >= 0) { "Harga modal harus >= 0" }
+        require(sellPrice >= 0) { "Harga jual harus >= 0" }
+        require(minimumStock >= 0) { "Stok minimum harus >= 0" }
+
         val existing = db.productDao().getById(id) ?: return
         db.productDao().update(
             existing.copy(
-                name = name,
+                name = name.trim(),
                 costPrice = costPrice,
                 sellPrice = sellPrice,
                 minimumStock = minimumStock,
@@ -112,7 +122,7 @@ class PosRepository(private val db: AppDatabase) {
                     quantity = qty,
                     unitCost = product.costPrice,
                     referenceId = null,
-                    note = note,
+                    note = note?.trim(),
                     createdAt = now,
                 ),
             )
@@ -142,7 +152,7 @@ class PosRepository(private val db: AppDatabase) {
                     quantity = delta,
                     unitCost = product.costPrice,
                     referenceId = null,
-                    note = note,
+                    note = note?.trim(),
                     createdAt = now,
                 ),
             )
@@ -159,18 +169,22 @@ class PosRepository(private val db: AppDatabase) {
     // --- Service ---
     fun observeActiveServices(): Flow<List<ServiceEntity>> = db.serviceDao().observeActive()
 
-    fun searchActiveServices(query: String): Flow<List<ServiceEntity>> = db.serviceDao().search(query)
+    fun searchActiveServices(query: String): Flow<List<ServiceEntity>> = db.serviceDao().search(query.trim())
 
     suspend fun getService(id: Long): ServiceEntity? = db.serviceDao().getById(id)
 
     suspend fun addService(name: String, price: Long): Long {
+        require(name.isNotBlank()) { "Nama jasa tidak boleh kosong" }
+        require(price >= 0) { "Harga jasa harus >= 0" }
         val now = System.currentTimeMillis()
-        return db.serviceDao().insert(ServiceEntity(name = name, price = price, createdAt = now, updatedAt = now))
+        return db.serviceDao().insert(ServiceEntity(name = name.trim(), price = price, createdAt = now, updatedAt = now))
     }
 
     suspend fun updateService(id: Long, name: String, price: Long) {
+        require(name.isNotBlank()) { "Nama jasa tidak boleh kosong" }
+        require(price >= 0) { "Harga jasa harus >= 0" }
         val existing = db.serviceDao().getById(id) ?: return
-        db.serviceDao().update(existing.copy(name = name, price = price, updatedAt = System.currentTimeMillis()))
+        db.serviceDao().update(existing.copy(name = name.trim(), price = price, updatedAt = System.currentTimeMillis()))
     }
 
     suspend fun deactivateService(id: Long) {
@@ -233,9 +247,6 @@ class PosRepository(private val db: AppDatabase) {
     }
 
     // --- Kasir / Cart (Phase 3) ---
-    // Mark Used, Undo, Return, Mark All Used, Complete (Section 17-25) sengaja BELUM di sini —
-    // ditambahkan Phase 4/5. Di sini cuma bangun draft: item + qty pesanan + data pelanggan,
-    // auto-save ke DB setiap perubahan (tidak ada tombol "Simpan" terpisah).
 
     suspend fun getTransaction(id: Long): TransactionEntity? = db.transactionDao().getById(id)
 
@@ -244,12 +255,23 @@ class PosRepository(private val db: AppDatabase) {
     fun observeCartItems(transactionId: Long): Flow<List<TransactionItemEntity>> =
         db.transactionItemDao().observeByTransaction(transactionId)
 
-    /** Draft dipakai lagi kalau [existingId] masih valid; kalau belum ada, buat baru (lazy, Section 9). */
-    suspend fun ensureDraft(existingId: Long?): TransactionEntity {
+    suspend fun getActiveCartItems(transactionId: Long): List<TransactionItemEntity> =
+        db.transactionItemDao().getActiveItems(transactionId)
+
+    suspend fun getLatestDraft(): TransactionEntity? = db.transactionDao().getLatestDraft()
+
+    /** Draft dipakai lagi kalau [existingId] masih valid; kalau belum ada, cek draft aktif atau buat baru. */
+    suspend fun ensureDraft(existingId: Long?): TransactionEntity = draftCreationMutex.withLock {
         if (existingId != null) {
-            db.transactionDao().getById(existingId)?.let { return it }
+            db.transactionDao().getById(existingId)?.let { return@withLock it }
         }
-        return createDraftTransaction()
+        db.transactionDao().getLatestDraft()?.let { return@withLock it }
+        return@withLock createDraftTransaction()
+    }
+
+    /** Memaksa pembuatan draft baru (mis. saat user klik + Transaksi Baru). */
+    suspend fun createNewDraftExplicitly(): TransactionEntity = draftCreationMutex.withLock {
+        createDraftTransaction()
     }
 
     suspend fun addProductToCart(transactionId: Long, product: ProductEntity, qty: Int = 1) {
@@ -259,8 +281,9 @@ class PosRepository(private val db: AppDatabase) {
             val existing = db.transactionItemDao().getActiveByProduct(transactionId, product.id)
             if (existing != null) {
                 val newQty = existing.qty + qty
+                val billableQty = (newQty - existing.returnedQty).coerceAtLeast(0)
                 db.transactionItemDao().update(
-                    existing.copy(qty = newQty, subtotal = newQty * product.sellPrice, updatedAt = now),
+                    existing.copy(qty = newQty, subtotal = billableQty * product.sellPrice, updatedAt = now),
                 )
             } else {
                 db.transactionItemDao().insert(
@@ -292,8 +315,9 @@ class PosRepository(private val db: AppDatabase) {
             val existing = db.transactionItemDao().getActiveByService(transactionId, service.id)
             if (existing != null) {
                 val newQty = existing.qty + qty
+                val billableQty = (newQty - existing.returnedQty).coerceAtLeast(0)
                 db.transactionItemDao().update(
-                    existing.copy(qty = newQty, subtotal = newQty * service.price, updatedAt = now),
+                    existing.copy(qty = newQty, subtotal = billableQty * service.price, updatedAt = now),
                 )
             } else {
                 db.transactionItemDao().insert(
@@ -318,25 +342,46 @@ class PosRepository(private val db: AppDatabase) {
         }
     }
 
-    /** Ubah qty pesanan di cart (BUKAN usedQty — itu Phase 4). qty <= 0 menghapus item (soft delete). */
-    suspend fun updateCartItemQty(transactionId: Long, itemId: Long, qty: Int) {
+    /**
+     * Ubah qty pesanan di cart (BUKAN usedQty).
+     * Mengembalikan false jika dilarang (mis. qty diturunkan di bawah usedQty).
+     */
+    suspend fun updateCartItemQty(transactionId: Long, itemId: Long, qty: Int): Boolean {
         val now = System.currentTimeMillis()
-        db.withTransaction {
-            val item = db.transactionItemDao().getById(itemId) ?: return@withTransaction
+        return db.withTransaction {
+            val item = db.transactionItemDao().getById(itemId) ?: return@withTransaction false
+            if (qty < item.usedQty) {
+                // Invariant: qty tidak boleh lebih kecil dari usedQty yang sudah terpasang
+                return@withTransaction false
+            }
             if (qty <= 0) {
+                if (item.usedQty > item.returnedQty) {
+                    // Dilarang menghapus item jika masih ada stok fisik terpakai yang belum di-undo/retur
+                    return@withTransaction false
+                }
                 db.transactionItemDao().markRemoved(itemId, now)
             } else {
-                db.transactionItemDao().update(item.copy(qty = qty, subtotal = qty * item.sellPrice, updatedAt = now))
+                val billableQty = (qty - item.returnedQty).coerceAtLeast(0)
+                db.transactionItemDao().update(
+                    item.copy(qty = qty, subtotal = billableQty * item.sellPrice, updatedAt = now),
+                )
             }
             recalcTotals(transactionId, now)
+            true
         }
     }
 
-    suspend fun removeCartItem(transactionId: Long, itemId: Long) {
+    suspend fun removeCartItem(transactionId: Long, itemId: Long): Boolean {
         val now = System.currentTimeMillis()
-        db.withTransaction {
+        return db.withTransaction {
+            val item = db.transactionItemDao().getById(itemId) ?: return@withTransaction false
+            if (item.usedQty > item.returnedQty) {
+                // Dilarang menghapus item jika masih ada stok fisik terpakai yang belum di-undo/retur
+                return@withTransaction false
+            }
             db.transactionItemDao().markRemoved(itemId, now)
             recalcTotals(transactionId, now)
+            true
         }
     }
 
@@ -361,11 +406,13 @@ class PosRepository(private val db: AppDatabase) {
         )
     }
 
-    /** Dipanggil hanya di dalam DB transaction — jumlah ulang subtotal per tipe & grand total (Section 13). */
+    /** Dipanggil hanya di dalam DB transaction — jumlah ulang subtotal per tipe & grand total (dikurangi retur). */
     private suspend fun recalcTotals(transactionId: Long, now: Long) {
         val items = db.transactionItemDao().getActiveItems(transactionId)
-        val subtotalProduct = items.filter { it.itemType == Constants.ITEM_TYPE_PRODUCT }.sumOf { it.subtotal }
-        val subtotalService = items.filter { it.itemType == Constants.ITEM_TYPE_SERVICE }.sumOf { it.subtotal }
+        val subtotalProduct = items.filter { it.itemType == Constants.ITEM_TYPE_PRODUCT }
+            .sumOf { (it.qty - it.returnedQty).coerceAtLeast(0) * it.sellPrice }
+        val subtotalService = items.filter { it.itemType == Constants.ITEM_TYPE_SERVICE }
+            .sumOf { (it.qty - it.returnedQty).coerceAtLeast(0) * it.sellPrice }
         val transaction = db.transactionDao().getById(transactionId) ?: return
         db.transactionDao().update(
             transaction.copy(
@@ -397,9 +444,6 @@ class PosRepository(private val db: AppDatabase) {
     }
 
     // --- Stock: Mark Used / Undo / Return (Section 17-25, Phase 4) ---
-    // Kasir (Phase 3) TIDAK menyentuh stok — item baru dianggap "used"/dipasang ke motor
-    // (dan stok baru dikurangi) di sini, lewat Mark Used. Undo membalik Mark Used yang salah
-    // pencet; Return membalik barang yang sudah kepasang tapi dibatalkan customer.
 
     fun observeActiveProductItems(): Flow<List<ProductUsageRow>> = db.transactionItemDao().observeActiveProductItems()
 
@@ -482,8 +526,15 @@ class PosRepository(private val db: AppDatabase) {
                 result = StockOpResult.InsufficientStock(available = returnable, requested = qty)
                 return@withTransaction
             }
-            val product = db.productDao().getById(productId) ?: return@withTransaction
-            db.transactionItemDao().incrementReturnedQty(itemId, qty, now)
+            val newReturned = item.returnedQty + qty
+            val billableQty = (item.qty - newReturned).coerceAtLeast(0)
+            db.transactionItemDao().update(
+                item.copy(
+                    returnedQty = newReturned,
+                    subtotal = billableQty * item.sellPrice,
+                    updatedAt = now,
+                ),
+            )
             db.productDao().adjustStock(productId, qty, now)
             db.stockMovementDao().insert(
                 StockMovementEntity(
@@ -496,6 +547,7 @@ class PosRepository(private val db: AppDatabase) {
                     createdAt = now,
                 ),
             )
+            recalcTotals(item.transactionId, now)
         }
         return result
     }
@@ -518,98 +570,115 @@ class PosRepository(private val db: AppDatabase) {
     }
 
     /**
-     * DRAFT -> COMPLETED. Ditolak kalau masih ada barang belum di-Mark Used (Section 21: stok
-     * baru dikurangi lewat Mark Used, bukan di sini) atau bayar kurang dari grand total.
+     * DRAFT -> COMPLETED. Ditolak kalau masih ada barang belum di-Mark Used atau bayar kurang dari grand total.
      */
     suspend fun completeTransaction(transactionId: Long, paymentMethod: String, paidAmount: Long): CompleteResult {
-        val transaction = db.transactionDao().getById(transactionId) ?: return CompleteResult.InvalidState
-        if (transaction.status != Constants.STATUS_DRAFT) return CompleteResult.InvalidState
+        return db.withTransaction {
+            val transaction = db.transactionDao().getById(transactionId) ?: return@withTransaction CompleteResult.InvalidState
+            if (transaction.status != Constants.STATUS_DRAFT) return@withTransaction CompleteResult.InvalidState
 
-        val items = db.transactionItemDao().getActiveItems(transactionId)
-        if (items.isEmpty()) return CompleteResult.EmptyCart
+            val items = db.transactionItemDao().getActiveItems(transactionId)
+            if (items.isEmpty()) return@withTransaction CompleteResult.EmptyCart
 
-        val pending = items.filter { it.itemType == Constants.ITEM_TYPE_PRODUCT && it.usedQty < it.qty }
-        if (pending.isNotEmpty()) return CompleteResult.PendingItems(pending.map { it.itemName })
+            // Cek barang yang belum ditandai dipakai (untuk barang yang belum diretur)
+            val pending = items.filter {
+                it.itemType == Constants.ITEM_TYPE_PRODUCT && (it.qty - it.returnedQty) > (it.usedQty - it.returnedQty) && it.usedQty < it.qty
+            }
+            if (pending.isNotEmpty()) return@withTransaction CompleteResult.PendingItems(pending.map { it.itemName })
 
-        if (paidAmount < transaction.grandTotal) {
-            return CompleteResult.InsufficientPayment(shortfall = transaction.grandTotal - paidAmount)
+            if (paidAmount < transaction.grandTotal) {
+                return@withTransaction CompleteResult.InsufficientPayment(shortfall = transaction.grandTotal - paidAmount)
+            }
+
+            val now = System.currentTimeMillis()
+            db.transactionDao().update(
+                transaction.copy(
+                    paymentMethod = paymentMethod,
+                    paidAmount = paidAmount,
+                    changeAmount = paidAmount - transaction.grandTotal,
+                    status = Constants.STATUS_COMPLETED,
+                    completedAt = now,
+                    updatedAt = now,
+                ),
+            )
+            CompleteResult.Success
         }
-
-        val now = System.currentTimeMillis()
-        db.transactionDao().update(
-            transaction.copy(
-                paymentMethod = paymentMethod,
-                paidAmount = paidAmount,
-                changeAmount = paidAmount - transaction.grandTotal,
-                status = Constants.STATUS_COMPLETED,
-                completedAt = now,
-                updatedAt = now,
-            ),
-        )
-        return CompleteResult.Success
     }
 
     // --- Riwayat (Section 8, Phase 7): list, detail, reprint, cancel, void ---
 
-    fun observeTransactions(query: String, status: String): Flow<List<TransactionEntity>> =
-        db.transactionDao().search(query, status)
+    fun observeTransactions(query: String, status: String): Flow<List<TransactionEntity>> {
+        val trimmed = query.trim()
+        val normalized = PlateNormalizer.normalize(trimmed).orEmpty()
+        return db.transactionDao().search(trimmed, normalized, status)
+    }
 
     /** DRAFT -> CANCELLED. Balikin stok barang yang sudah sempat Mark Used tapi belum di-return. */
     suspend fun cancelTransaction(transactionId: Long, reason: String?): Boolean {
-        val transaction = db.transactionDao().getById(transactionId) ?: return false
-        if (transaction.status != Constants.STATUS_DRAFT) return false
-        val note = "Batal transaksi" + (reason?.takeUnless { it.isBlank() }?.let { ": $it" } ?: "")
-        reverseUsedStock(transactionId, note)
-        val now = System.currentTimeMillis()
-        db.transactionDao().update(transaction.copy(status = Constants.STATUS_CANCELLED, cancelledAt = now, updatedAt = now))
-        return true
+        return db.withTransaction {
+            val transaction = db.transactionDao().getById(transactionId) ?: return@withTransaction false
+            if (transaction.status != Constants.STATUS_DRAFT) return@withTransaction false
+            val note = "Batal transaksi" + (reason?.takeUnless { it.isBlank() }?.let { ": $it" } ?: "")
+            reverseUsedStock(transactionId, note)
+            val now = System.currentTimeMillis()
+            db.transactionDao().update(transaction.copy(status = Constants.STATUS_CANCELLED, cancelledAt = now, updatedAt = now))
+            true
+        }
     }
 
     /** COMPLETED -> VOID (Section 8) — alasan wajib diisi, transaksi selesai dibatalkan belakangan. */
     suspend fun voidTransaction(transactionId: Long, reason: String): Boolean {
         require(reason.isNotBlank()) { "Alasan void wajib diisi" }
-        val transaction = db.transactionDao().getById(transactionId) ?: return false
-        if (transaction.status != Constants.STATUS_COMPLETED) return false
-        reverseUsedStock(transactionId, "Void: $reason")
-        val now = System.currentTimeMillis()
-        db.transactionDao().update(
-            transaction.copy(status = Constants.STATUS_VOID, voidedAt = now, voidReason = reason, updatedAt = now),
-        )
-        return true
+        return db.withTransaction {
+            val transaction = db.transactionDao().getById(transactionId) ?: return@withTransaction false
+            if (transaction.status != Constants.STATUS_COMPLETED) return@withTransaction false
+            reverseUsedStock(transactionId, "Void: $reason")
+            val now = System.currentTimeMillis()
+            db.transactionDao().update(
+                transaction.copy(status = Constants.STATUS_VOID, voidedAt = now, voidReason = reason, updatedAt = now),
+            )
+            true
+        }
     }
 
     /** Balikin ke stok semua barang yang usedQty-nya belum sepenuhnya di-return (Cancel/Void). */
     private suspend fun reverseUsedStock(transactionId: Long, note: String) {
-        val pending = db.transactionItemDao().getActiveItems(transactionId)
-            .filter { it.itemType == Constants.ITEM_TYPE_PRODUCT && it.usedQty > it.returnedQty }
+        val pending = db.transactionItemDao().getItemsWithUnreversedStock(transactionId)
+            .filter { it.itemType == Constants.ITEM_TYPE_PRODUCT }
         for (item in pending) {
             val productId = item.productId ?: continue
             val qty = item.usedQty - item.returnedQty
+            if (qty <= 0) continue
             val now = System.currentTimeMillis()
-            db.withTransaction {
-                val product = db.productDao().getById(productId) ?: return@withTransaction
-                db.transactionItemDao().incrementReturnedQty(item.id, qty, now)
-                db.productDao().adjustStock(productId, qty, now)
-                db.stockMovementDao().insert(
-                    StockMovementEntity(
-                        productId = productId,
-                        type = Constants.MOVEMENT_SALE_REVERSAL,
-                        quantity = qty,
-                        unitCost = product.costPrice,
-                        referenceId = transactionId,
-                        note = "$note — ${item.itemName}",
-                        createdAt = now,
-                    ),
-                )
-            }
+            val product = db.productDao().getById(productId) ?: continue
+            db.transactionItemDao().incrementReturnedQty(item.id, qty, now)
+            db.productDao().adjustStock(productId, qty, now)
+            db.stockMovementDao().insert(
+                StockMovementEntity(
+                    productId = productId,
+                    type = Constants.MOVEMENT_SALE_REVERSAL,
+                    quantity = qty,
+                    unitCost = product.costPrice,
+                    referenceId = transactionId,
+                    note = "$note — ${item.itemName}",
+                    createdAt = now,
+                ),
+            )
         }
     }
 
     /** Snapshot nota dari data transaksi tersimpan, BUKAN master product terbaru (Section 29). */
     suspend fun buildReceipt(transactionId: Long): ReceiptData? {
         val transaction = db.transactionDao().getById(transactionId) ?: return null
-        val items = db.transactionItemDao().getActiveItems(transactionId).map {
-            ReceiptItem(name = it.itemName, qty = it.qty, sellPrice = it.sellPrice, subtotal = it.subtotal)
+        val items = db.transactionItemDao().getActiveItems(transactionId).mapNotNull {
+            val billableQty = (it.qty - it.returnedQty).coerceAtLeast(0)
+            if (billableQty <= 0) null
+            else ReceiptItem(
+                name = it.itemName,
+                qty = billableQty,
+                sellPrice = it.sellPrice,
+                subtotal = billableQty * it.sellPrice,
+            )
         }
         val settings = getAppSettings()
         val isDraft = transaction.status == Constants.STATUS_DRAFT
@@ -641,9 +710,9 @@ class PosRepository(private val db: AppDatabase) {
     suspend fun getAppSettings(): AppSettings = toAppSettings(db.settingsDao().getAll())
 
     suspend fun saveAppSettings(settings: AppSettings) {
-        db.settingsDao().set(SettingEntity(Constants.SETTING_SHOP_NAME, settings.shopName))
-        db.settingsDao().set(SettingEntity(Constants.SETTING_SHOP_ADDRESS, settings.shopAddress))
-        db.settingsDao().set(SettingEntity(Constants.SETTING_SHOP_PHONE, settings.shopPhone))
+        db.settingsDao().set(SettingEntity(Constants.SETTING_SHOP_NAME, settings.shopName.trim()))
+        db.settingsDao().set(SettingEntity(Constants.SETTING_SHOP_ADDRESS, settings.shopAddress.trim()))
+        db.settingsDao().set(SettingEntity(Constants.SETTING_SHOP_PHONE, settings.shopPhone.trim()))
         db.settingsDao().set(SettingEntity(Constants.SETTING_PRINTER_PAPER_WIDTH, settings.printerPaperWidth))
         db.settingsDao().set(SettingEntity(Constants.SETTING_AUTO_SHOW_RECEIPT, settings.autoShowReceipt.toString()))
     }

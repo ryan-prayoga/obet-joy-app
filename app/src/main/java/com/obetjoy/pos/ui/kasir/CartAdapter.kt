@@ -33,7 +33,11 @@ class CartAdapter(
             onRemove: (TransactionItemEntity) -> Unit,
         ) {
             binding.textName.text = item.itemName
-            binding.textPriceEach.text = "${CurrencyFormatter.format(item.sellPrice)} / item"
+            binding.textPriceEach.text = if (item.returnedQty > 0) {
+                "${CurrencyFormatter.format(item.sellPrice)} / item (Retur ${item.returnedQty})"
+            } else {
+                "${CurrencyFormatter.format(item.sellPrice)} / item"
+            }
             binding.textQty.text = item.qty.toString()
             binding.textSubtotal.text = CurrencyFormatter.format(item.subtotal)
             binding.buttonMinus.setOnClickListener { onDecrement(item) }

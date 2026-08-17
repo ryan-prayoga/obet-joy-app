@@ -46,7 +46,12 @@ class HomeFragment : Fragment() {
         }
 
         binding.buttonNewTransaction.setOnClickListener {
-            findNavController().navigate(R.id.kasirFragment)
+            val mainActivity = activity as? MainActivity
+            if (mainActivity != null) {
+                mainActivity.navigateToKasir()
+            } else {
+                findNavController().navigate(R.id.kasirFragment)
+            }
         }
     }
 

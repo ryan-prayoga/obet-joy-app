@@ -23,6 +23,10 @@ class MainActivity : AppCompatActivity() {
     /** Destination di luar 4 tab utama — dijangkau lewat sheet "Lainnya". */
     private val overflowDestinations = setOf(R.id.productsFragment, R.id.servicesFragment, R.id.settingsFragment)
 
+    private lateinit var allChips: List<Chip>
+    private lateinit var labelForChip: Map<Chip, String>
+    private lateinit var destinationForChip: Map<Chip, Int>
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -31,14 +35,14 @@ class MainActivity : AppCompatActivity() {
         val navController = binding.navHostFragment.getFragment<NavHostFragment>()
             .navController
 
-        val destinationForChip = mapOf(
+        destinationForChip = mapOf(
             binding.navHome to R.id.homeFragment,
             binding.navKasir to R.id.kasirFragment,
             binding.navRiwayat to R.id.transactionsFragment,
             binding.navStok to R.id.stockFragment,
         )
-        val allChips = listOf(binding.navHome, binding.navKasir, binding.navRiwayat, binding.navStok, binding.navMore)
-        val labelForChip = mapOf(
+        allChips = listOf(binding.navHome, binding.navKasir, binding.navRiwayat, binding.navStok, binding.navMore)
+        labelForChip = mapOf(
             binding.navHome to getString(R.string.nav_home),
             binding.navKasir to getString(R.string.nav_kasir),
             binding.navRiwayat to getString(R.string.nav_riwayat),
@@ -48,9 +52,6 @@ class MainActivity : AppCompatActivity() {
         // Tab non-aktif cuma icon (kompak) — biar 5 tab muat, label cuma muncul di tab aktif.
         setCheckedChip(allChips, labelForChip, binding.navHome)
 
-        // Chip nggak dipaksa checked di sini — destinationChangedListener di bawah satu-satunya
-        // yang boleh nentuin tab aktif, biar nggak balapan sama state asli NavController
-        // (dulu di sini juga dipaksa checked, hasilnya kadang chip lain yang nyala pas klik Home).
         destinationForChip.forEach { (chip, destId) ->
             chip.setOnClickListener {
                 navController.navigate(
@@ -78,10 +79,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    fun navigateToKasir(transactionId: Long? = null) {
+        val navController = binding.navHostFragment.getFragment<NavHostFragment>().navController
+        val args = transactionId?.let { Bundle().apply { putLong(ARG_TRANSACTION_ID, it) } }
+        navController.navigate(
+            R.id.kasirFragment,
+            args,
+            navOptions {
+                launchSingleTop = true
+                restoreState = true
+                popUpTo(R.id.homeFragment) { saveState = true }
+            },
+        )
+    }
+
     /**
      * Cuma chip terpilih yang melebar nampilin label; sisanya kompak icon-only.
-     * weight cuma dikasih ke chip aktif biar dia yang narik sisa ruang — kalau semua
-     * dikasih weight sama rata, chip aktif kepentok lebar tetap & teksnya kepotong.
+     * weight cuma dikasih ke chip aktif biar dia yang narik sisa ruang.
      */
     private fun setCheckedChip(all: List<Chip>, labelFor: Map<Chip, String>, selected: Chip) {
         val row = binding.navRow
@@ -110,7 +124,7 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Popup "Lainnya" — seukuran navbar (nempel di margin kiri-kanan yang sama) dan muncul
-     * ngambang tepat di atasnya, bukan bottom sheet penuh layar.
+     * ngambang tepat di atasnya.
      */
     private fun showMorePopup(navController: NavController) {
         val anchor = binding.navRow.parent as View // MaterialCardView pembungkus navRow
@@ -123,14 +137,17 @@ class MainActivity : AppCompatActivity() {
             true,
         ).apply {
             isOutsideTouchable = true
-            setBackgroundDrawable(ColorDrawable(0)) // transparan biar corner radius card kebaca & shadow rapi
+            setBackgroundDrawable(ColorDrawable(0))
             elevation = 12f
         }
 
-        // Overflow destination WAJIB pakai navOptions yang sama kayak 4 tab utama (popUpTo +
-        // singleTop + restoreState) — dulu dipanggil navigate() polos tanpa opsi, bikin
-        // bookkeeping backstack NavController rusak: abis dari sini, klik tab manapun buat
-        // balik jadi macet total (nggak pindah sama sekali).
+        popupWindow.setOnDismissListener {
+            val currentDestId = navController.currentDestination?.id
+            val activeChip = destinationForChip.entries.find { it.value == currentDestId }?.key
+                ?: if (currentDestId in overflowDestinations) binding.navMore else binding.navHome
+            setCheckedChip(allChips, labelForChip, activeChip)
+        }
+
         popupBinding.rowBarang.setOnClickListener {
             navController.navigate(R.id.productsFragment, null, overflowNavOptions())
             popupWindow.dismiss()
@@ -144,7 +161,6 @@ class MainActivity : AppCompatActivity() {
             popupWindow.dismiss()
         }
 
-        // Ukur dulu biar tau tinggi popup, buat dorong posisinya ke atas anchor + gap dikit.
         popupBinding.root.measure(
             View.MeasureSpec.makeMeasureSpec(anchor.width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -152,5 +168,9 @@ class MainActivity : AppCompatActivity() {
         val gap = (8 * resources.displayMetrics.density).toInt()
         val yOffset = -(anchor.height + popupBinding.root.measuredHeight + gap)
         popupWindow.showAsDropDown(anchor, 0, yOffset)
+    }
+
+    companion object {
+        const val ARG_TRANSACTION_ID = "arg_transaction_id"
     }
 }

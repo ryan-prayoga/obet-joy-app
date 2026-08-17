@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.obetjoy.pos.MainActivity
 import com.obetjoy.pos.ObetJoyApp
 import com.obetjoy.pos.R
 import com.obetjoy.pos.data.entity.ProductEntity
@@ -33,13 +34,6 @@ import com.obetjoy.pos.util.ReceiptFormatter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/**
- * Phase 3 (POS): transaksi baru, cart, draft auto-save.
- *
- * Draft dibuat lazy — baru insert ke DB saat mutasi pertama (item/info pelanggan), supaya
- * buka tab Kasir tanpa isi apa-apa tidak menyampah draft kosong. Mark Used/Complete/Payment
- * (Section 17-25) BUKAN scope fragment ini — ditambahkan Phase 4/5.
- */
 class KasirFragment : Fragment() {
 
     private var _binding: FragmentKasirBinding? = null
@@ -65,9 +59,35 @@ class KasirFragment : Fragment() {
         repository = (requireActivity().application as ObetJoyApp).repository
 
         cartAdapter = CartAdapter(
-            onIncrement = { item -> mutateExisting { repository.updateCartItemQty(item.transactionId, item.id, item.qty + 1) } },
-            onDecrement = { item -> mutateExisting { repository.updateCartItemQty(item.transactionId, item.id, item.qty - 1) } },
-            onRemove = { item -> mutateExisting { repository.removeCartItem(item.transactionId, item.id) } },
+            onIncrement = { item ->
+                mutateExisting {
+                    repository.updateCartItemQty(item.transactionId, item.id, item.qty + 1)
+                }
+            },
+            onDecrement = { item ->
+                mutateExisting {
+                    val ok = repository.updateCartItemQty(item.transactionId, item.id, item.qty - 1)
+                    if (!ok) {
+                        Toast.makeText(
+                            requireContext(),
+                            "Barang sudah dipakai (${item.usedQty} pcs). Undo di tab Stok terlebih dahulu.",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            },
+            onRemove = { item ->
+                mutateExisting {
+                    val ok = repository.removeCartItem(item.transactionId, item.id)
+                    if (!ok) {
+                        Toast.makeText(
+                            requireContext(),
+                            "Tidak bisa dihapus: ${item.usedQty} pcs sudah dipakai. Undo di tab Stok terlebih dahulu.",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            },
         )
         binding.recyclerCart.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerCart.adapter = cartAdapter
@@ -78,7 +98,31 @@ class KasirFragment : Fragment() {
         binding.buttonNewTransaction.setOnClickListener { resetDraft() }
         binding.buttonCompleteTransaction.setOnClickListener { startCompleteFlow() }
 
-        renderEmptyDraft()
+        // Pulihkan ID draft dari argument navigasi atau savedInstanceState
+        val savedId = savedInstanceState?.getLong(KEY_TRANSACTION_ID)?.takeIf { it > 0 }
+        val argId = arguments?.getLong(MainActivity.ARG_TRANSACTION_ID)?.takeIf { it > 0 }
+        val initialId = savedId ?: argId
+
+        if (initialId != null) {
+            currentTransactionId = initialId
+            bindTransaction(initialId)
+        } else {
+            // Cek apakah ada draft aktif terakhir yang belum selesai
+            viewLifecycleOwner.lifecycleScope.launch {
+                val latest = repository.getLatestDraft()
+                if (latest != null) {
+                    currentTransactionId = latest.id
+                    bindTransaction(latest.id)
+                } else {
+                    renderEmptyDraft()
+                }
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        currentTransactionId?.let { outState.putLong(KEY_TRANSACTION_ID, it) }
     }
 
     /** Draft dibuat kalau belum ada, lalu [action] dijalankan dan flow di-bind kalau ini mutasi pertama. */
@@ -102,7 +146,13 @@ class KasirFragment : Fragment() {
         transactionJob = viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    repository.observeTransaction(transactionId).collect { tx -> tx?.let(::renderHeader) }
+                    repository.observeTransaction(transactionId).collect { tx ->
+                        if (tx != null) {
+                            renderHeader(tx)
+                        } else {
+                            renderEmptyDraft()
+                        }
+                    }
                 }
                 launch {
                     repository.observeCartItems(transactionId).collect(::renderCart)
@@ -140,12 +190,14 @@ class KasirFragment : Fragment() {
         binding.textEmptyCart.visibility = View.VISIBLE
     }
 
-    /** Reset ke draft kosong baru. Draft lama TIDAK dihapus — tetap tersimpan status DRAFT (Section 40). */
+    /** Membuat draft transaksi baru secara eksplisit. */
     private fun resetDraft() {
-        transactionJob?.cancel()
-        transactionJob = null
-        currentTransactionId = null
-        renderEmptyDraft()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val newDraft = repository.createNewDraftExplicitly()
+            currentTransactionId = newDraft.id
+            bindTransaction(newDraft.id)
+            Toast.makeText(requireContext(), "Draft baru dibuat: ${newDraft.invoiceNumber}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun showProductPicker() {
@@ -224,11 +276,6 @@ class KasirFragment : Fragment() {
         mutateDraft { transactionId -> repository.addServiceToCart(transactionId, service) }
     }
 
-    /**
-     * Phase 5: Mark All Used dulu (barang belum ditandai dipakai wajib beres — Section 21),
-     * baru muncul dialog bayar. Kalau ada barang gagal (stok kurang), berhenti di sini —
-     * cashier harus beresin manual di tab Stok (Undo/Adjustment) sebelum bisa Complete.
-     */
     private fun startCompleteFlow() {
         val transactionId = currentTransactionId
         if (transactionId == null) {
@@ -236,6 +283,11 @@ class KasirFragment : Fragment() {
             return
         }
         viewLifecycleOwner.lifecycleScope.launch {
+            val items = repository.getActiveCartItems(transactionId)
+            if (items.isEmpty()) {
+                Toast.makeText(requireContext(), "Keranjang masih kosong", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
             val markResult = repository.markAllUsed(transactionId)
             if (markResult.failed.isNotEmpty()) {
                 Toast.makeText(
@@ -288,7 +340,8 @@ class KasirFragment : Fragment() {
                             if (settings.autoShowReceipt) {
                                 repository.buildReceipt(transactionId)?.let { showReceiptDialog(it, settings.printerPaperWidth) }
                             }
-                            resetDraft()
+                            currentTransactionId = null
+                            renderEmptyDraft()
                         }
                         is CompleteResult.InsufficientPayment -> Toast.makeText(
                             requireContext(),
@@ -309,7 +362,6 @@ class KasirFragment : Fragment() {
             .show()
     }
 
-    /** Auto-print (Phase 9) — cuma preview teks nota, printer fisik belum di-wire. */
     private fun showReceiptDialog(receipt: ReceiptData, paperWidth: String) {
         val dividerWidth = if (paperWidth == Constants.PAPER_WIDTH_80MM) 48 else 32
         val receiptBinding = DialogReceiptBinding.inflate(LayoutInflater.from(requireContext()))
@@ -353,7 +405,12 @@ class KasirFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        transactionJob?.cancel()
         transactionJob = null
         _binding = null
+    }
+
+    companion object {
+        private const val KEY_TRANSACTION_ID = "key_transaction_id"
     }
 }

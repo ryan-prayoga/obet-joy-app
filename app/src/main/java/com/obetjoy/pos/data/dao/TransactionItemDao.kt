@@ -32,6 +32,9 @@ interface TransactionItemDao {
     @Query("SELECT * FROM transaction_items WHERE transactionId = :transactionId AND isRemoved = 0")
     suspend fun getActiveItems(transactionId: Long): List<TransactionItemEntity>
 
+    @Query("SELECT * FROM transaction_items WHERE transactionId = :transactionId AND usedQty > returnedQty")
+    suspend fun getItemsWithUnreversedStock(transactionId: Long): List<TransactionItemEntity>
+
     /** Cek apakah barang ini sudah ada di cart (Phase 3) — kalau ada, qty digabung bukan baris baru. */
     @Query(
         "SELECT * FROM transaction_items WHERE transactionId = :transactionId AND productId = :productId AND isRemoved = 0 LIMIT 1",

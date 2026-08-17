@@ -32,12 +32,16 @@ interface TransactionDao {
         SELECT * FROM transactions
         WHERE (:query = '' OR invoiceNumber LIKE '%' || :query || '%'
                OR customerName LIKE '%' || :query || '%'
-               OR plateNormalized LIKE '%' || :query || '%')
+               OR plateNormalized LIKE '%' || :normalizedQuery || '%'
+               OR plateNumber LIKE '%' || :query || '%')
           AND (:status = '' OR status = :status)
         ORDER BY createdAt DESC
         """,
     )
-    fun search(query: String, status: String): Flow<List<TransactionEntity>>
+    fun search(query: String, normalizedQuery: String, status: String): Flow<List<TransactionEntity>>
+
+    @Query("SELECT * FROM transactions WHERE status = 'DRAFT' ORDER BY updatedAt DESC LIMIT 1")
+    suspend fun getLatestDraft(): TransactionEntity?
 
     @Query("SELECT COUNT(*) FROM transactions WHERE invoiceNumber = :invoiceNumber")
     suspend fun countByInvoiceNumber(invoiceNumber: String): Int

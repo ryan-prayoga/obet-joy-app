@@ -59,4 +59,31 @@ class ReceiptFormatterTest {
         assertTrue(text58.lines().any { it == "-".repeat(32) })
         assertTrue(text80.lines().any { it == "-".repeat(48) })
     }
+
+    @Test
+    fun `nota dengan item retur mencetak kuantitas dan subtotal bersih`() {
+        val receipt = ReceiptData(
+            shopName = "OBET JOY GARAGE",
+            shopAddress = "Jl. Contoh No. 1",
+            shopPhone = "0812xxxxxxx",
+            invoiceNumber = "OJ-20260817-0005",
+            date = "17 Agustus 2026, 08:30",
+            customerName = "Budi",
+            motorBrand = "Honda",
+            motorType = "Beat",
+            plateNumber = "B 1234 XYZ",
+            items = listOf(ReceiptItem(name = "Kampas Rem", qty = 1, sellPrice = 50_000L, subtotal = 50_000L)),
+            subtotalProduct = 50_000L,
+            subtotalService = 0L,
+            grandTotal = 50_000L,
+            paidAmount = 50_000L,
+            changeAmount = 0L,
+            paymentMethod = "CASH",
+            transactionStatus = "COMPLETED",
+        )
+        val text = ReceiptFormatter.format(receipt)
+        assertTrue(text.contains("Kampas Rem"))
+        assertTrue(text.contains("1 x 50.000 = 50.000"))
+        assertTrue(text.contains("TOTAL: 50.000"))
+    }
 }

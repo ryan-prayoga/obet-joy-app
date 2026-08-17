@@ -126,9 +126,18 @@ class ProductsFragment : Fragment() {
                     return@setPositiveButton
                 }
 
+                if (cost < 0 || sell < 0 || minStock < 0) {
+                    Toast.makeText(requireContext(), "Harga dan stok minimum tidak boleh bernilai negatif", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
                 viewLifecycleOwner.lifecycleScope.launch {
                     if (existing == null) {
                         val initialStock = formBinding.editInitialStock.text?.toString()?.toIntOrNull() ?: 0
+                        if (initialStock < 0) {
+                            Toast.makeText(requireContext(), "Stok awal tidak boleh negatif", Toast.LENGTH_SHORT).show()
+                            return@launch
+                        }
                         repository.addProduct(name, cost, sell, initialStock, minStock)
                     } else {
                         repository.updateProduct(existing.id, name, cost, sell, minStock)

@@ -109,6 +109,11 @@ class ServicesFragment : Fragment() {
                     return@setPositiveButton
                 }
 
+                if (price < 0) {
+                    Toast.makeText(requireContext(), "Harga jasa tidak boleh bernilai negatif", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
                 viewLifecycleOwner.lifecycleScope.launch {
                     if (existing == null) {
                         repository.addService(name, price)
